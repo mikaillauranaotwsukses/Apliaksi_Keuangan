@@ -1,13 +1,15 @@
-import 'package:flutter/material.dart';
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import '../../core/utils/currency_formatter.dart';
+import '../../data/datasources/auth_service.dart';
 import '../../data/models/category_model.dart';
 import '../../data/models/expense_model.dart';
 import '../controllers/expense_controller.dart';
+import '../widgets/neo_button.dart';
+import '../widgets/neo_card.dart';
 import 'camera_scan_page.dart';
 import 'category_management_page.dart';
-import '../../data/datasources/auth_service.dart';
 
 class TransactionInputPage extends StatefulWidget {
   const TransactionInputPage({super.key});
@@ -101,14 +103,14 @@ class _TransactionInputPageState extends State<TransactionInputPage> {
       context: context,
       initialDate: _selectedDate,
       firstDate: DateTime(2020),
-      lastDate: DateTime(2101),
+      lastDate: DateTime.now(),
       builder: (context, child) {
         return Theme(
           data: Theme.of(context).copyWith(
             colorScheme: const ColorScheme.light(
               primary: Color(0xFF6C63FF),
               onPrimary: Colors.white,
-              onSurface: Color(0xFF2C3A59),
+              onSurface: Color(0xFF1D1D1D),
             ),
           ),
           child: child!,
@@ -129,12 +131,24 @@ class _TransactionInputPageState extends State<TransactionInputPage> {
         return StatefulBuilder(
           builder: (ctx, setDialogState) {
             return AlertDialog(
+              backgroundColor: const Color(0xFFF9F7F1),
               shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(16)),
-              title: const Text('Pilih Tanggal Ekspor'),
+                borderRadius: BorderRadius.circular(12),
+                side: const BorderSide(color: Color(0xFF1D1D1D), width: 3),
+              ),
+              title: const Text(
+                'EKSPOR EXCEL',
+                style: TextStyle(fontWeight: FontWeight.w900, fontSize: 18, color: Color(0xFF1D1D1D)),
+              ),
               content: Column(
                 mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
+                  const Text(
+                    'Pilih Tanggal Data Pengeluaran:',
+                    style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13, color: Color(0xFF7D8C9C)),
+                  ),
+                  const SizedBox(height: 10),
                   InkWell(
                     onTap: () async {
                       final picked = await showDatePicker(
@@ -148,23 +162,20 @@ class _TransactionInputPageState extends State<TransactionInputPage> {
                       }
                     },
                     child: Container(
-                      padding: const EdgeInsets.symmetric(
-                          horizontal: 16, vertical: 14),
+                      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
                       decoration: BoxDecoration(
-                        border: Border.all(color: Colors.grey.shade300),
+                        color: Colors.white,
+                        border: Border.all(color: const Color(0xFF1D1D1D), width: 3),
                         borderRadius: BorderRadius.circular(12),
                       ),
                       child: Row(
                         mainAxisAlignment: MainAxisAlignment.spaceBetween,
                         children: [
                           Text(
-                            DateFormat('EEEE, dd MMMM yyyy', 'id')
-                                .format(exportDate),
-                            style: const TextStyle(
-                                fontWeight: FontWeight.w500),
+                            DateFormat('EEEE, dd MMMM yyyy', 'id').format(exportDate),
+                            style: const TextStyle(fontWeight: FontWeight.bold, color: Color(0xFF1D1D1D)),
                           ),
-                          const Icon(Icons.calendar_today,
-                              color: Color(0xFF6C63FF), size: 18),
+                          const Icon(Icons.calendar_today, color: Color(0xFF6C63FF), size: 18),
                         ],
                       ),
                     ),
@@ -174,28 +185,31 @@ class _TransactionInputPageState extends State<TransactionInputPage> {
               actions: [
                 TextButton(
                   onPressed: () => Navigator.pop(ctx),
-                  child: const Text('Batal',
-                      style: TextStyle(color: Colors.grey)),
+                  child: const Text(
+                    'BATAL',
+                    style: TextStyle(color: Color(0xFF1D1D1D), fontWeight: FontWeight.bold),
+                  ),
                 ),
                 ElevatedButton.icon(
                   style: ElevatedButton.styleFrom(
-                    backgroundColor: const Color(0xFF6C63FF),
+                    backgroundColor: const Color(0xFFFFDE43), // Mustard
+                    foregroundColor: const Color(0xFF1D1D1D),
+                    elevation: 0,
                     shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(10)),
+                      borderRadius: BorderRadius.circular(10),
+                      side: const BorderSide(color: Color(0xFF1D1D1D), width: 2.5),
+                    ),
                   ),
-                  icon: const Icon(Icons.download, color: Colors.white),
-                  label: const Text('Ekspor Excel',
-                      style: TextStyle(color: Colors.white)),
+                  icon: const Icon(Icons.download, color: Color(0xFF1D1D1D), size: 18),
+                  label: const Text('UNDUH EXCEL', style: TextStyle(fontWeight: FontWeight.w900)),
                   onPressed: () async {
                     Navigator.pop(ctx);
-                    final success = await _expenseController
-                        .exportExpensesByDate(exportDate);
+                    final success = await _expenseController.exportExpensesByDate(exportDate);
                     if (mounted && !success) {
                       ScaffoldMessenger.of(context).showSnackBar(
                         SnackBar(
-                          content: Text(
-                              'Gagal ekspor: ${_expenseController.errorMessage}'),
-                          backgroundColor: Colors.redAccent,
+                          content: Text('Gagal ekspor: ${_expenseController.errorMessage}'),
+                          backgroundColor: const Color(0xFFFF5A5A),
                         ),
                       );
                     }
@@ -214,8 +228,8 @@ class _TransactionInputPageState extends State<TransactionInputPage> {
       if (_selectedCategoryName == null) {
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(
-            content: Text('Silakan pilih kategori terlebih dahulu'),
-            backgroundColor: Colors.orange,
+            content: Text('Kategori belum dipilih!'),
+            backgroundColor: Color(0xFFFF5A5A),
           ),
         );
         return;
@@ -244,7 +258,7 @@ class _TransactionInputPageState extends State<TransactionInputPage> {
                   Text('Transaksi berhasil disimpan!'),
                 ],
               ),
-              backgroundColor: Colors.green,
+              backgroundColor: Color(0xFF3CD070),
             ),
           );
           _itemNameController.clear();
@@ -254,9 +268,8 @@ class _TransactionInputPageState extends State<TransactionInputPage> {
         } else {
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(
-              content: Text(
-                  'Gagal menyimpan: ${_expenseController.errorMessage}'),
-              backgroundColor: Colors.red,
+              content: Text('Gagal menyimpan: ${_expenseController.errorMessage}'),
+              backgroundColor: const Color(0xFFFF5A5A),
             ),
           );
         }
@@ -268,20 +281,29 @@ class _TransactionInputPageState extends State<TransactionInputPage> {
     final confirm = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-        title: const Text('Konfirmasi Logout'),
-        content: const Text('Yakin ingin keluar dari akun ini?'),
+        backgroundColor: const Color(0xFFF9F7F1),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(12),
+          side: const BorderSide(color: Color(0xFF1D1D1D), width: 3),
+        ),
+        title: const Text('KONFIRMASI', style: TextStyle(fontWeight: FontWeight.w900, color: Color(0xFF1D1D1D))),
+        content: const Text('Yakin ingin keluar dari akun ini?', style: TextStyle(fontWeight: FontWeight.bold, color: Color(0xFF1D1D1D))),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx, false),
-            child: const Text('Batal', style: TextStyle(color: Colors.grey)),
+            child: const Text('BATAL', style: TextStyle(color: Colors.grey, fontWeight: FontWeight.bold)),
           ),
           ElevatedButton(
             style: ElevatedButton.styleFrom(
-                backgroundColor: Colors.redAccent),
+              backgroundColor: const Color(0xFFFF5A5A),
+              elevation: 0,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(10),
+                side: const BorderSide(color: Color(0xFF1D1D1D), width: 2.5),
+              ),
+            ),
             onPressed: () => Navigator.pop(ctx, true),
-            child: const Text('Logout',
-                style: TextStyle(color: Colors.white)),
+            child: const Text('KELUAR', style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
           ),
         ],
       ),
@@ -297,14 +319,13 @@ class _TransactionInputPageState extends State<TransactionInputPage> {
   Widget _buildInputView(String formattedDate) {
     return Stack(
       children: [
-        // Background dekoratif
+        // Background banner flat Neo-Brutalist
         Container(
-          height: 100,
+          height: 90,
           decoration: const BoxDecoration(
             color: Color(0xFF6C63FF),
-            borderRadius: BorderRadius.only(
-              bottomLeft: Radius.circular(32),
-              bottomRight: Radius.circular(32),
+            border: Border(
+              bottom: BorderSide(color: Color(0xFF1D1D1D), width: 3),
             ),
           ),
         ),
@@ -314,331 +335,314 @@ class _TransactionInputPageState extends State<TransactionInputPage> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               const SizedBox(height: 10),
-              Card(
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(20),
-                ),
-                elevation: 8,
-                shadowColor: const Color(0x10000000),
-                child: Padding(
-                  padding: const EdgeInsets.all(20.0),
-                  child: Form(
-                    key: _formKey,
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        const Text(
-                          'Detail Transaksi',
-                          style: TextStyle(
-                            fontSize: 18,
-                            fontWeight: FontWeight.bold,
-                            color: Color(0xFF2C3A59),
-                          ),
+              NeoCard(
+                color: Colors.white,
+                padding: const EdgeInsets.all(20.0),
+                child: Form(
+                  key: _formKey,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const Text(
+                        'DETAIL TRANSAKSI',
+                        style: TextStyle(
+                          fontSize: 18,
+                          fontWeight: FontWeight.w900,
+                          color: Color(0xFF1D1D1D),
+                          letterSpacing: 0.5,
                         ),
-                        const Divider(height: 24, thickness: 1.2),
+                      ),
+                      const SizedBox(height: 16),
 
-                        // Pilih Tanggal
-                        const Text('Pilih Tanggal',
-                            style: TextStyle(
-                                fontWeight: FontWeight.w600,
-                                color: Color(0xFF7D8C9C))),
-                        const SizedBox(height: 8),
-                        InkWell(
-                          onTap: () => _selectDate(context),
-                          child: Container(
-                            padding: const EdgeInsets.symmetric(
-                                horizontal: 16, vertical: 14),
-                            decoration: BoxDecoration(
-                              border:
-                                  Border.all(color: Colors.grey.shade300),
-                              borderRadius: BorderRadius.circular(12),
-                            ),
-                            child: Row(
-                              mainAxisAlignment:
-                                  MainAxisAlignment.spaceBetween,
-                              children: [
-                                Text(formattedDate,
-                                    style: const TextStyle(
-                                        fontSize: 15,
-                                        fontWeight: FontWeight.w500,
-                                        color: Color(0xFF2C3A59))),
-                                const Icon(Icons.calendar_today,
-                                    color: Color(0xFF6C63FF)),
-                              ],
-                            ),
-                          ),
+                      // Pilih Tanggal
+                      const Text(
+                        'PILIH TANGGAL',
+                        style: TextStyle(
+                          fontWeight: FontWeight.w800,
+                          fontSize: 12,
+                          color: Color(0xFF1D1D1D),
                         ),
-                        const SizedBox(height: 20),
-
-                        // Dropdown Kategori (Dinamis dari Firestore)
-                        const Text('Kategori Pengeluaran',
-                            style: TextStyle(
-                                fontWeight: FontWeight.w600,
-                                color: Color(0xFF7D8C9C))),
-                        const SizedBox(height: 8),
-                        if (_categories.isEmpty)
-                          Container(
-                            padding: const EdgeInsets.all(14),
-                            decoration: BoxDecoration(
-                              border:
-                                  Border.all(color: Colors.orange.shade200),
-                              borderRadius: BorderRadius.circular(12),
-                              color: Colors.orange.shade50,
-                            ),
-                            child: const Row(
-                              children: [
-                                Icon(Icons.info_outline,
-                                    color: Colors.orange, size: 18),
-                                SizedBox(width: 8),
-                                Text('Memuat kategori...'),
-                                Spacer(),
-                                SizedBox(
-                                    width: 16,
-                                    height: 16,
-                                    child: CircularProgressIndicator(
-                                        strokeWidth: 2)),
-                              ],
-                            ),
-                          )
-                        else
-                          DropdownButtonFormField<String>(
-                            key: ValueKey(_selectedCategoryId),
-                            initialValue: _selectedCategoryId,
-                            decoration: InputDecoration(
-                              contentPadding: const EdgeInsets.symmetric(
-                                  horizontal: 16, vertical: 4),
-                              border: OutlineInputBorder(
-                                borderRadius: BorderRadius.circular(12),
-                                borderSide:
-                                    BorderSide(color: Colors.grey.shade300),
-                              ),
-                            ),
-                            items: _categories.map((cat) {
-                              return DropdownMenuItem<String>(
-                                  value: cat.id, child: Text(cat.name));
-                            }).toList(),
-                            onChanged: (value) {
-                              if (value != null) {
-                                final cat = _categories
-                                    .firstWhere((c) => c.id == value);
-                                setState(() {
-                                  _selectedCategoryId = value;
-                                  _selectedCategoryName = cat.name;
-                                });
-                              }
-                            },
-                            validator: (v) =>
-                                v == null ? 'Pilih kategori' : null,
+                      ),
+                      const SizedBox(height: 8),
+                      InkWell(
+                        onTap: () => _selectDate(context),
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+                          decoration: BoxDecoration(
+                            color: Colors.white,
+                            border: Border.all(color: const Color(0xFF1D1D1D), width: 3),
+                            borderRadius: BorderRadius.circular(12),
                           ),
-                        const SizedBox(height: 20),
-
-                        // Nama Barang
-                        const Text('Nama Barang',
-                            style: TextStyle(
-                                fontWeight: FontWeight.w600,
-                                color: Color(0xFF7D8C9C))),
-                        const SizedBox(height: 8),
-                        TextFormField(
-                          controller: _itemNameController,
-                          textCapitalization: TextCapitalization.words,
-                          decoration: InputDecoration(
-                            hintText: 'Misal: Kopi Susu',
-                            prefixIcon: const Icon(
-                                Icons.shopping_bag_outlined),
-                            border: OutlineInputBorder(
-                                borderRadius: BorderRadius.circular(12)),
-                          ),
-                          validator: (v) {
-                            if (v == null || v.trim().isEmpty) {
-                              return 'Nama barang tidak boleh kosong';
-                            }
-                            return null;
-                          },
-                        ),
-                        const SizedBox(height: 20),
-
-                        // Jumlah & Harga
-                        Row(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Expanded(
-                              flex: 3,
-                              child: Column(
-                                crossAxisAlignment:
-                                    CrossAxisAlignment.start,
-                                  children: [
-                                    const Text('Jumlah',
-                                        style: TextStyle(
-                                            fontWeight: FontWeight.w600,
-                                            color: Color(0xFF7D8C9C))),
-                                    const SizedBox(height: 8),
-                                    TextFormField(
-                                      controller: _quantityController,
-                                      keyboardType: TextInputType.number,
-                                      decoration: InputDecoration(
-                                        hintText: '1',
-                                        prefixIcon: const Icon(
-                                            Icons.unfold_more_outlined),
-                                        border: OutlineInputBorder(
-                                            borderRadius:
-                                                BorderRadius.circular(12)),
-                                      ),
-                                      validator: (v) {
-                                        if (v == null || v.isEmpty) {
-                                          return 'Isi qty';
-                                        }
-                                        final n = int.tryParse(v);
-                                        if (n == null || n <= 0) {
-                                          return 'Min 1';
-                                        }
-                                        return null;
-                                      },
-                                    ),
-                                  ],
+                          child: Row(
+                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                            children: [
+                              Text(
+                                formattedDate,
+                                style: const TextStyle(
+                                  fontSize: 15,
+                                  fontWeight: FontWeight.bold,
+                                  color: Color(0xFF1D1D1D),
                                 ),
                               ),
-                              const SizedBox(width: 12),
-                              Expanded(
-                                flex: 5,
-                                child: Column(
-                                  crossAxisAlignment:
-                                      CrossAxisAlignment.start,
-                                  children: [
-                                    const Text('Harga Satuan',
-                                        style: TextStyle(
-                                            fontWeight: FontWeight.w600,
-                                            color: Color(0xFF7D8C9C))),
-                                    const SizedBox(height: 8),
-                                    TextFormField(
-                                      controller: _priceController,
-                                      keyboardType: TextInputType.number,
-                                      inputFormatters: [
-                                        CurrencyInputFormatter()
-                                      ],
-                                      decoration: InputDecoration(
-                                        hintText: '0',
-                                        prefixText: 'Rp ',
-                                        prefixIcon: const Icon(
-                                            Icons.payments_outlined),
-                                        border: OutlineInputBorder(
-                                            borderRadius:
-                                                BorderRadius.circular(12)),
-                                      ),
-                                      validator: (v) {
-                                        if (v == null || v.trim().isEmpty) {
-                                          return 'Harga kosong';
-                                        }
-                                        if (CurrencyUtils.parseRibuan(v) <=
-                                            0) {
-                                          return 'Harus > 0';
-                                        }
-                                        return null;
-                                      },
-                                    ),
-                                  ],
-                                ),
+                              const Icon(Icons.calendar_today, color: Color(0xFF6C63FF)),
+                            ],
+                          ),
+                        ),
+                      ),
+                      const SizedBox(height: 18),
+
+                      // Dropdown Kategori (Dinamis dari Firestore)
+                      const Text(
+                        'KATEGORI PENGELUARAN',
+                        style: TextStyle(
+                          fontWeight: FontWeight.w800,
+                          fontSize: 12,
+                          color: Color(0xFF1D1D1D),
+                        ),
+                      ),
+                      const SizedBox(height: 8),
+                      if (_categories.isEmpty)
+                        Container(
+                          padding: const EdgeInsets.all(14),
+                          decoration: BoxDecoration(
+                            border: Border.all(color: const Color(0xFF1D1D1D), width: 3),
+                            borderRadius: BorderRadius.circular(12),
+                            color: const Color(0xFFFFDE43).withAlpha(40),
+                          ),
+                          child: const Row(
+                            children: [
+                              Icon(Icons.info_outline, color: Color(0xFF1D1D1D), size: 18),
+                              SizedBox(width: 8),
+                              Text('Memuat kategori...', style: TextStyle(fontWeight: FontWeight.bold)),
+                              Spacer(),
+                              SizedBox(
+                                width: 16,
+                                height: 16,
+                                child: CircularProgressIndicator(strokeWidth: 2.5, color: Color(0xFF1D1D1D)),
                               ),
                             ],
                           ),
-                          const SizedBox(height: 28),
+                        )
+                      else
+                        DropdownButtonFormField<String>(
+                          key: ValueKey(_selectedCategoryId),
+                          initialValue: _selectedCategoryId,
+                          decoration: InputDecoration(
+                            contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+                            border: OutlineInputBorder(
+                              borderRadius: BorderRadius.circular(12),
+                              borderSide: const BorderSide(color: Color(0xFF1D1D1D), width: 3),
+                            ),
+                          ),
+                          items: _categories.map((cat) {
+                            return DropdownMenuItem<String>(
+                              value: cat.id,
+                              child: Row(
+                                children: [
+                                  Icon(_availableIcons[cat.iconKey] ?? Icons.category, color: const Color(0xFF6C63FF), size: 20),
+                                  const SizedBox(width: 8),
+                                  Text(cat.name, style: const TextStyle(fontWeight: FontWeight.bold, color: Color(0xFF1D1D1D))),
+                                ],
+                              ),
+                            );
+                          }).toList(),
+                          onChanged: (value) {
+                            if (value != null) {
+                              final cat = _categories.firstWhere((c) => c.id == value);
+                              setState(() {
+                                _selectedCategoryId = value;
+                                _selectedCategoryName = cat.name;
+                              });
+                            }
+                          },
+                          validator: (v) => v == null ? 'Pilih kategori' : null,
+                        ),
+                      const SizedBox(height: 18),
 
-                          // Tombol Simpan
-                          SizedBox(
-                            width: double.infinity,
-                            height: 52,
-                            child: ElevatedButton(
-                              style: ElevatedButton.styleFrom(
-                                backgroundColor: const Color(0xFF6C63FF),
-                                shape: RoundedRectangleBorder(
-                                  borderRadius: BorderRadius.circular(12),
+                      // Nama Barang
+                      const Text(
+                        'NAMA BARANG / JASA',
+                        style: TextStyle(
+                          fontWeight: FontWeight.w800,
+                          fontSize: 12,
+                          color: Color(0xFF1D1D1D),
+                        ),
+                      ),
+                      const SizedBox(height: 8),
+                      TextFormField(
+                        controller: _itemNameController,
+                        textCapitalization: TextCapitalization.words,
+                        decoration: const InputDecoration(
+                          hintText: 'Misal: Kopi Susu',
+                          prefixIcon: Icon(Icons.shopping_bag_outlined, color: Color(0xFF1D1D1D)),
+                        ),
+                        validator: (v) {
+                          if (v == null || v.trim().isEmpty) {
+                            return 'Nama barang tidak boleh kosong';
+                          }
+                          return null;
+                        },
+                      ),
+                      const SizedBox(height: 18),
+
+                      // Jumlah & Harga
+                      Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Expanded(
+                            flex: 3,
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                const Text(
+                                  'QTY',
+                                  style: TextStyle(
+                                    fontWeight: FontWeight.w800,
+                                    fontSize: 12,
+                                    color: Color(0xFF1D1D1D),
+                                  ),
                                 ),
-                                elevation: 2,
-                              ),
-                              onPressed: _expenseController.isLoading
-                                  ? null
-                                  : _saveTransaction,
-                              child: const Text(
-                                'SIMPAN TRANSAKSI',
-                                style: TextStyle(
-                                  fontSize: 16,
-                                  fontWeight: FontWeight.bold,
-                                  color: Colors.white,
-                                  letterSpacing: 0.8,
+                                const SizedBox(height: 8),
+                                TextFormField(
+                                  controller: _quantityController,
+                                  keyboardType: TextInputType.number,
+                                  decoration: const InputDecoration(
+                                    hintText: '1',
+                                    prefixIcon: Icon(Icons.unfold_more_outlined, color: Color(0xFF1D1D1D)),
+                                  ),
+                                  validator: (v) {
+                                    if (v == null || v.isEmpty) {
+                                      return 'Isi qty';
+                                    }
+                                    final n = int.tryParse(v);
+                                    if (n == null || n <= 0) {
+                                      return 'Min 1';
+                                    }
+                                    return null;
+                                  },
                                 ),
-                              ),
+                              ],
+                            ),
+                          ),
+                          const SizedBox(width: 12),
+                          Expanded(
+                            flex: 5,
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                const Text(
+                                  'HARGA SATUAN',
+                                  style: TextStyle(
+                                    fontWeight: FontWeight.w800,
+                                    fontSize: 12,
+                                    color: Color(0xFF1D1D1D),
+                                  ),
+                                ),
+                                const SizedBox(height: 8),
+                                TextFormField(
+                                  controller: _priceController,
+                                  keyboardType: TextInputType.number,
+                                  inputFormatters: [CurrencyInputFormatter()],
+                                  decoration: const InputDecoration(
+                                    hintText: '0',
+                                    prefixText: 'Rp ',
+                                    prefixStyle: TextStyle(fontWeight: FontWeight.bold, color: Color(0xFF1D1D1D)),
+                                    prefixIcon: Icon(Icons.payments_outlined, color: Color(0xFF1D1D1D)),
+                                  ),
+                                  validator: (v) {
+                                    if (v == null || v.trim().isEmpty) {
+                                      return 'Harga kosong';
+                                    }
+                                    if (CurrencyUtils.parseRibuan(v) <= 0) {
+                                      return 'Harus > 0';
+                                    }
+                                    return null;
+                                  },
+                                ),
+                              ],
                             ),
                           ),
                         ],
                       ),
-                    ),
-                  ),
-                ),
-                const SizedBox(height: 20),
+                      const SizedBox(height: 28),
 
-                // Shortcut Scan Struk
-                InkWell(
-                  onTap: () {
-                    Navigator.push(
-                      context,
-                      MaterialPageRoute(
-                          builder: (_) => const CameraScanPage()),
-                    );
-                  },
-                  borderRadius: BorderRadius.circular(16),
-                  child: Container(
-                    padding: const EdgeInsets.all(20),
-                    decoration: BoxDecoration(
-                      gradient: const LinearGradient(
-                        colors: [Color(0xFF8F8CF2), Color(0xFF6C63FF)],
-                        begin: Alignment.topLeft,
-                        end: Alignment.bottomRight,
-                      ),
-                      borderRadius: BorderRadius.circular(16),
-                      boxShadow: [
-                        BoxShadow(
-                          color:
-                              const Color(0xFF6C63FF).withValues(alpha: 0.3),
-                          blurRadius: 8,
-                          offset: const Offset(0, 4),
-                        ),
-                      ],
-                    ),
-                    child: const Row(
-                      children: [
-                        Icon(Icons.auto_awesome, size: 32, color: Colors.white),
-                        SizedBox(width: 16),
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                'Scan Struk dengan AI',
-                                style: TextStyle(
-                                  color: Colors.white,
-                                  fontSize: 16,
-                                  fontWeight: FontWeight.bold,
-                                ),
-                              ),
-                              SizedBox(height: 4),
-                              Text(
-                                'Gemini AI deteksi barang & harga otomatis dari foto struk',
-                                style: TextStyle(
-                                  color: Color(0xDDFFFFFF),
-                                  fontSize: 12,
-                                ),
-                              ),
-                            ],
+                      // Tombol Simpan (Neo Button)
+                      NeoButton(
+                        color: const Color(0xFF6C63FF),
+                        onPressed: _expenseController.isLoading ? null : _saveTransaction,
+                        child: const Text(
+                          'SIMPAN TRANSAKSI',
+                          style: TextStyle(
+                            fontSize: 16,
+                            fontWeight: FontWeight.w900,
+                            color: Colors.white,
+                            letterSpacing: 1.0,
                           ),
                         ),
-                        Icon(Icons.arrow_forward_ios,
-                            color: Colors.white, size: 18),
-                      ],
-                    ),
+                      ),
+                    ],
                   ),
                 ),
-              ],
-            ),
+              ),
+              const SizedBox(height: 24),
+
+              // Shortcut Scan Struk (Neo-Brutalist Banner)
+              GestureDetector(
+                onTap: () {
+                  Navigator.push(
+                    context,
+                    MaterialPageRoute(builder: (_) => const CameraScanPage()),
+                  );
+                },
+                child: NeoCard(
+                  color: const Color(0xFFFFDE43), // Mustard
+                  padding: const EdgeInsets.all(18),
+                  child: Row(
+                    children: [
+                      Container(
+                        padding: const EdgeInsets.all(10),
+                        decoration: BoxDecoration(
+                          color: Colors.white,
+                          borderRadius: BorderRadius.circular(10),
+                          border: Border.all(color: const Color(0xFF1D1D1D), width: 2.5),
+                        ),
+                        child: const Icon(Icons.auto_awesome, size: 28, color: Color(0xFF1D1D1D)),
+                      ),
+                      const SizedBox(width: 14),
+                      const Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              'SCAN STRUK DENGAN AI',
+                              style: TextStyle(
+                                color: Color(0xFF1D1D1D),
+                                fontSize: 16,
+                                fontWeight: FontWeight.w900,
+                                letterSpacing: 0.5,
+                              ),
+                            ),
+                            SizedBox(height: 4),
+                            Text(
+                              'AI mendeteksi nama barang & harga belanja otomatis dari foto struk',
+                              style: TextStyle(
+                                color: Color(0xFF1D1D1D),
+                                fontSize: 11,
+                                fontWeight: FontWeight.bold,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      const Icon(Icons.arrow_forward_ios, size: 16, color: Color(0xFF1D1D1D)),
+                    ],
+                  ),
+                ),
+              ),
+            ],
           ),
+        ),
       ],
     );
   }
@@ -672,70 +676,81 @@ class _TransactionInputPageState extends State<TransactionInputPage> {
 
         return Column(
           children: [
-            // Summary Card & Filters Section (Tetap berada di atas)
-            Padding(
-              padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  _buildSummaryCard(filteredExpenses),
-                  const SizedBox(height: 16),
-                  _buildFilterSection(),
-                ],
-              ),
-            ),
+            // Kartu Statistik Hero
+            _buildSummaryCard(filteredExpenses),
 
-            // List Riwayat (Scrollable)
+            // Bagian Filter (Cari & Kategori)
             Expanded(
-              child: filteredExpenses.isEmpty
-                  ? Center(
-                      child: Column(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          Icon(Icons.history, size: 64, color: Colors.grey.shade400),
-                          const SizedBox(height: 12),
-                          Text(
-                            allExpenses.isEmpty
-                                ? 'Belum ada transaksi dicatat'
-                                : 'Tidak ada transaksi yang cocok',
-                            style: TextStyle(
-                                color: Colors.grey.shade600,
-                                fontWeight: FontWeight.w500),
-                          ),
-                        ],
-                      ),
-                    )
-                  : ListView.builder(
-                      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-                      itemCount: filteredExpenses.length,
-                      itemBuilder: (ctx, index) {
-                        final expense = filteredExpenses[index];
-                        final showHeader = index == 0 ||
-                            !_isSameDay(filteredExpenses[index - 1].date,
-                                expense.date);
-
-                        return Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            if (showHeader) ...[
-                              Padding(
-                                padding: const EdgeInsets.only(
-                                    top: 16, bottom: 8, left: 4),
-                                child: Text(
-                                  _formatGroupDate(expense.date),
-                                  style: const TextStyle(
-                                    fontWeight: FontWeight.bold,
-                                    fontSize: 14,
-                                    color: Color(0xFF7D8C9C),
-                                  ),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 16.0),
+                child: Column(
+                  children: [
+                    _buildFilterSection(),
+                    const SizedBox(height: 12),
+                    Expanded(
+                      child: filteredExpenses.isEmpty
+                          ? Center(
+                              child: Container(
+                                padding: const EdgeInsets.all(24),
+                                decoration: BoxDecoration(
+                                  color: Colors.white,
+                                  borderRadius: BorderRadius.circular(12),
+                                  border: Border.all(color: const Color(0xFF1D1D1D), width: 3),
+                                ),
+                                child: const Column(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    Icon(Icons.search_off_outlined, size: 48, color: Color(0xFF7D8C9C)),
+                                    SizedBox(height: 12),
+                                    Text(
+                                      'Tidak ada transaksi',
+                                      style: TextStyle(fontWeight: FontWeight.w900, fontSize: 16, color: Color(0xFF1D1D1D)),
+                                    ),
+                                    SizedBox(height: 4),
+                                    Text(
+                                      'Gunakan filter lain atau catat transaksi baru.',
+                                      textAlign: TextAlign.center,
+                                      style: TextStyle(color: Color(0xFF7D8C9C), fontSize: 12),
+                                    ),
+                                  ],
                                 ),
                               ),
-                            ],
-                            _buildHistoryItem(expense),
-                          ],
-                        );
-                      },
+                            )
+                          : ListView.builder(
+                              physics: const BouncingScrollPhysics(),
+                              padding: const EdgeInsets.only(bottom: 100),
+                              itemCount: filteredExpenses.length,
+                              itemBuilder: (ctx, index) {
+                                final expense = filteredExpenses[index];
+                                final showHeader = index == 0 ||
+                                    !_isSameDay(filteredExpenses[index - 1].date, expense.date);
+
+                                return Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    if (showHeader) ...[
+                                      Padding(
+                                        padding: const EdgeInsets.only(top: 16, bottom: 8, left: 4),
+                                        child: Text(
+                                          _formatGroupDate(expense.date).toUpperCase(),
+                                          style: const TextStyle(
+                                            fontWeight: FontWeight.w900,
+                                            fontSize: 13,
+                                            color: Color(0xFF1D1D1D),
+                                            letterSpacing: 0.8,
+                                          ),
+                                        ),
+                                      ),
+                                    ],
+                                    _buildHistoryItem(expense),
+                                  ],
+                                );
+                              },
+                            ),
                     ),
+                  ],
+                ),
+              ),
             ),
           ],
         );
@@ -743,43 +758,52 @@ class _TransactionInputPageState extends State<TransactionInputPage> {
     );
   }
 
-  // Card Statistik di atas Riwayat
+  // Card Statistik di atas Riwayat (Hero Card)
   Widget _buildSummaryCard(List<ExpenseModel> expenses) {
     int total = expenses.fold(0, (sum, item) => sum + item.total);
-    return Card(
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-      color: const Color(0xFF6C63FF),
-      elevation: 4,
-      child: Container(
-        width: double.infinity,
+    return Padding(
+      padding: const EdgeInsets.all(16.0),
+      child: NeoCard(
+        color: const Color(0xFF3CD070), // Success Lime Green
         padding: const EdgeInsets.all(20),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             const Text(
-              'Total Pengeluaran (Filter)',
-              style: TextStyle(color: Colors.white70, fontSize: 13),
+              'TOTAL PENGELUARAN (FILTER)',
+              style: TextStyle(color: Color(0xFF1D1D1D), fontSize: 11, fontWeight: FontWeight.w900, letterSpacing: 0.5),
             ),
-            const SizedBox(height: 4),
+            const SizedBox(height: 6),
             Text(
               CurrencyUtils.formatRupiah(total),
               style: const TextStyle(
-                color: Colors.white,
-                fontSize: 28,
-                fontWeight: FontWeight.bold,
+                color: Color(0xFF1D1D1D),
+                fontSize: 30,
+                fontWeight: FontWeight.w900,
               ),
             ),
-            const SizedBox(height: 12),
+            const SizedBox(height: 14),
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                Text(
-                  '${expenses.length} Transaksi',
-                  style: const TextStyle(color: Colors.white70, fontSize: 13),
+                Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Text('TRANSAKSI', style: TextStyle(color: Color(0xFF1D1D1D), fontSize: 9, fontWeight: FontWeight.bold)),
+                    const SizedBox(height: 2),
+                    Text('${expenses.length} Item', style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 13, color: Color(0xFF1D1D1D))),
+                  ],
                 ),
-                Text(
-                  'Rata-rata: ${CurrencyUtils.formatRupiah(expenses.isEmpty ? 0 : (total / expenses.length).round())}',
-                  style: const TextStyle(color: Colors.white70, fontSize: 13),
+                Column(
+                  crossAxisAlignment: CrossAxisAlignment.end,
+                  children: [
+                    const Text('RATA-RATA', style: TextStyle(color: Color(0xFF1D1D1D), fontSize: 9, fontWeight: FontWeight.bold)),
+                    const SizedBox(height: 2),
+                    Text(
+                      CurrencyUtils.formatRupiah(expenses.isEmpty ? 0 : (total / expenses.length).round()),
+                      style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 13, color: Color(0xFF1D1D1D)),
+                    ),
+                  ],
                 ),
               ],
             ),
@@ -800,19 +824,20 @@ class _TransactionInputPageState extends State<TransactionInputPage> {
             Expanded(
               child: TextField(
                 controller: _searchController,
+                style: const TextStyle(fontWeight: FontWeight.bold),
                 decoration: InputDecoration(
                   hintText: 'Cari nama barang...',
-                  prefixIcon: const Icon(Icons.search, color: Color(0xFF6C63FF)),
+                  prefixIcon: const Icon(Icons.search, color: Color(0xFF1D1D1D)),
                   contentPadding: const EdgeInsets.symmetric(vertical: 12),
                   filled: true,
                   fillColor: Colors.white,
                   border: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(12),
-                    borderSide: BorderSide(color: Colors.grey.shade200),
+                    borderSide: const BorderSide(color: Color(0xFF1D1D1D), width: 3),
                   ),
                   enabledBorder: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(12),
-                    borderSide: BorderSide(color: Colors.grey.shade200),
+                    borderSide: const BorderSide(color: Color(0xFF1D1D1D), width: 3),
                   ),
                 ),
                 onChanged: (val) => setState(() {}),
@@ -827,6 +852,18 @@ class _TransactionInputPageState extends State<TransactionInputPage> {
                   initialDate: _selectedHistoryDate ?? DateTime.now(),
                   firstDate: DateTime(2020),
                   lastDate: DateTime.now(),
+                  builder: (context, child) {
+                    return Theme(
+                      data: Theme.of(context).copyWith(
+                        colorScheme: const ColorScheme.light(
+                          primary: Color(0xFF6C63FF),
+                          onPrimary: Colors.white,
+                          onSurface: Color(0xFF1D1D1D),
+                        ),
+                      ),
+                      child: child!,
+                    );
+                  },
                 );
                 if (picked != null) {
                   setState(() {
@@ -836,22 +873,19 @@ class _TransactionInputPageState extends State<TransactionInputPage> {
               },
               borderRadius: BorderRadius.circular(12),
               child: Container(
-                padding: const EdgeInsets.all(12),
+                padding: const EdgeInsets.all(14),
                 decoration: BoxDecoration(
-                  color: _selectedHistoryDate != null
-                      ? const Color(0xFF6C63FF)
-                      : Colors.white,
-                  border: Border.all(
-                    color: _selectedHistoryDate != null
-                        ? const Color(0xFF6C63FF)
-                        : Colors.grey.shade300,
-                  ),
+                  color: _selectedHistoryDate != null ? const Color(0xFFFFDE43) : Colors.white,
+                  border: Border.all(color: const Color(0xFF1D1D1D), width: 3),
                   borderRadius: BorderRadius.circular(12),
+                  boxShadow: const [
+                    BoxShadow(color: Color(0xFF1D1D1D), offset: Offset(2, 2)),
+                  ],
                 ),
-                child: Icon(
+                child: const Icon(
                   Icons.calendar_today,
-                  color: _selectedHistoryDate != null ? Colors.white : const Color(0xFF6C63FF),
-                  size: 22,
+                  color: Color(0xFF1D1D1D),
+                  size: 20,
                 ),
               ),
             ),
@@ -863,10 +897,10 @@ class _TransactionInputPageState extends State<TransactionInputPage> {
           InputChip(
             label: Text(
               'Tanggal: ${DateFormat('dd MMMM yyyy', 'id').format(_selectedHistoryDate!)}',
-              style: const TextStyle(color: Colors.white, fontSize: 12),
+              style: const TextStyle(color: Color(0xFF1D1D1D), fontSize: 12, fontWeight: FontWeight.bold),
             ),
-            backgroundColor: const Color(0xFF6C63FF),
-            deleteIcon: const Icon(Icons.close, size: 16, color: Colors.white),
+            backgroundColor: const Color(0xFFFFDE43),
+            deleteIcon: const Icon(Icons.close, size: 16, color: Color(0xFF1D1D1D)),
             onDeleted: () {
               setState(() {
                 _selectedHistoryDate = null;
@@ -874,6 +908,7 @@ class _TransactionInputPageState extends State<TransactionInputPage> {
             },
             shape: RoundedRectangleBorder(
               borderRadius: BorderRadius.circular(8),
+              side: const BorderSide(color: Color(0xFF1D1D1D), width: 2),
             ),
           ),
         ],
@@ -887,28 +922,24 @@ class _TransactionInputPageState extends State<TransactionInputPage> {
             itemBuilder: (context, index) {
               final isAll = index == 0;
               final catName = isAll ? 'Semua' : _categories[index - 1].name;
-              final isSelected = isAll
-                  ? _selectedFilterCategory == null
-                  : _selectedFilterCategory == catName;
+              final isSelected = isAll ? _selectedFilterCategory == null : _selectedFilterCategory == catName;
 
               return Padding(
                 padding: const EdgeInsets.only(right: 8.0),
                 child: ChoiceChip(
                   label: Text(catName),
                   selected: isSelected,
-                  selectedColor: const Color(0xFF6C63FF),
+                  selectedColor: const Color(0xFFFFDE43), // Mustard Active
                   labelStyle: TextStyle(
-                    color: isSelected ? Colors.white : Colors.grey.shade700,
-                    fontWeight:
-                        isSelected ? FontWeight.bold : FontWeight.normal,
+                    color: const Color(0xFF1D1D1D),
+                    fontWeight: isSelected ? FontWeight.w900 : FontWeight.bold,
                   ),
                   backgroundColor: Colors.white,
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(10),
-                    side: BorderSide(
-                      color: isSelected
-                          ? Colors.transparent
-                          : Colors.grey.shade300,
+                    side: const BorderSide(
+                      color: Color(0xFF1D1D1D),
+                      width: 2.5,
                     ),
                   ),
                   onSelected: (selected) {
@@ -933,80 +964,91 @@ class _TransactionInputPageState extends State<TransactionInputPage> {
       background: Container(
         alignment: Alignment.centerRight,
         padding: const EdgeInsets.only(right: 20),
+        margin: const EdgeInsets.symmetric(vertical: 6),
         decoration: BoxDecoration(
-          color: Colors.redAccent,
-          borderRadius: BorderRadius.circular(14),
+          color: const Color(0xFFFF5A5A),
+          borderRadius: BorderRadius.circular(12),
+          border: Border.all(color: const Color(0xFF1D1D1D), width: 2.5),
         ),
-        child: const Icon(Icons.delete, color: Colors.white),
+        child: const Icon(Icons.delete, color: Colors.white, size: 28),
       ),
       confirmDismiss: (direction) async {
         return await showDialog<bool>(
           context: context,
           builder: (ctx) => AlertDialog(
+            backgroundColor: const Color(0xFFF9F7F1),
             shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(16)),
-            title: const Text('Hapus Transaksi?'),
-            content: Text(
-                'Yakin ingin menghapus catatan pengeluaran "${expense.itemName}"?'),
+              borderRadius: BorderRadius.circular(12),
+              side: const BorderSide(color: Color(0xFF1D1D1D), width: 3),
+            ),
+            title: const Text('HAPUS TRANSAKSI?', style: TextStyle(fontWeight: FontWeight.w900, color: Color(0xFF1D1D1D))),
+            content: Text('Yakin ingin menghapus catatan pengeluaran "${expense.itemName}"?', style: const TextStyle(fontWeight: FontWeight.bold, color: Color(0xFF1D1D1D))),
             actions: [
               TextButton(
                 onPressed: () => Navigator.pop(ctx, false),
-                child: const Text('Batal',
-                    style: TextStyle(color: Colors.grey)),
+                child: const Text('BATAL', style: TextStyle(color: Colors.grey, fontWeight: FontWeight.bold)),
               ),
               ElevatedButton(
                 style: ElevatedButton.styleFrom(
-                    backgroundColor: Colors.redAccent),
+                  backgroundColor: const Color(0xFFFF5A5A),
+                  elevation: 0,
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(10),
+                    side: const BorderSide(color: Color(0xFF1D1D1D), width: 2.5),
+                  ),
+                ),
                 onPressed: () => Navigator.pop(ctx, true),
-                child: const Text('Hapus',
-                    style: TextStyle(color: Colors.white)),
+                child: const Text('HAPUS', style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
               ),
             ],
           ),
         );
       },
       onDismissed: (direction) async {
-        final success =
-            await _expenseController.deleteExpense(expense.id);
+        final success = await _expenseController.deleteExpense(expense.id);
         if (mounted) {
           if (success) {
             ScaffoldMessenger.of(context).showSnackBar(
               SnackBar(
                 content: Text('"${expense.itemName}" berhasil dihapus'),
-                backgroundColor: Colors.green,
+                backgroundColor: const Color(0xFF3CD070),
               ),
             );
           } else {
             ScaffoldMessenger.of(context).showSnackBar(
               SnackBar(
-                content: Text(
-                    'Gagal menghapus: ${_expenseController.errorMessage}'),
-                backgroundColor: Colors.red,
+                content: Text('Gagal menghapus: ${_expenseController.errorMessage}'),
+                backgroundColor: const Color(0xFFFF5A5A),
               ),
             );
           }
         }
       },
-      child: Card(
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-        margin: const EdgeInsets.symmetric(vertical: 5),
-        elevation: 2,
+      child: NeoCard(
+        color: Colors.white,
+        margin: const EdgeInsets.symmetric(vertical: 6),
+        padding: const EdgeInsets.all(12),
         child: ListTile(
-          contentPadding:
-              const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
-          leading: CircleAvatar(
-            backgroundColor: const Color(0xFFEBEBFF),
+          contentPadding: EdgeInsets.zero,
+          leading: Container(
+            padding: const EdgeInsets.all(8),
+            decoration: BoxDecoration(
+              color: const Color(0xFFEBEBFF),
+              border: Border.all(color: const Color(0xFF1D1D1D), width: 2.5),
+              borderRadius: BorderRadius.circular(10),
+            ),
             child: Icon(
               _getCategoryIcon(expense.category),
               color: const Color(0xFF6C63FF),
+              size: 24,
             ),
           ),
           title: Text(
             expense.itemName,
             style: const TextStyle(
-              fontWeight: FontWeight.bold,
+              fontWeight: FontWeight.w900,
               fontSize: 16,
-              color: Color(0xFF2C3A59),
+              color: Color(0xFF1D1D1D),
             ),
           ),
           subtitle: Column(
@@ -1014,21 +1056,21 @@ class _TransactionInputPageState extends State<TransactionInputPage> {
             children: [
               const SizedBox(height: 4),
               Text(
-                expense.category,
-                style: TextStyle(color: Colors.grey.shade600, fontSize: 12),
+                expense.category.toUpperCase(),
+                style: const TextStyle(color: Color(0xFF7D8C9C), fontSize: 10, fontWeight: FontWeight.bold),
               ),
               const SizedBox(height: 2),
               Text(
                 '${expense.quantity}x @ ${CurrencyUtils.formatRupiah(expense.price)}',
-                style: TextStyle(color: Colors.grey.shade500, fontSize: 11),
+                style: TextStyle(color: Colors.grey.shade600, fontSize: 12, fontWeight: FontWeight.w500),
               ),
             ],
           ),
           trailing: Text(
             CurrencyUtils.formatRupiah(expense.total),
             style: const TextStyle(
-              fontWeight: FontWeight.bold,
-              fontSize: 15,
+              fontWeight: FontWeight.w900,
+              fontSize: 16,
               color: Color(0xFF6C63FF),
             ),
           ),
@@ -1037,7 +1079,6 @@ class _TransactionInputPageState extends State<TransactionInputPage> {
     );
   }
 
-  // Pilih icon berdasarkan nama kategori dari Firestore, dengan fallback pencocokan teks
   IconData _getCategoryIcon(String categoryName) {
     try {
       final cat = _categories.firstWhere(
@@ -1045,7 +1086,6 @@ class _TransactionInputPageState extends State<TransactionInputPage> {
       );
       return _availableIcons[cat.iconKey] ?? Icons.category;
     } catch (_) {
-      // Fallback lama berbasis pencocokan kata (jika kategori dihapus atau data lama)
       final lower = categoryName.toLowerCase();
       if (lower.contains('makan')) return Icons.restaurant;
       if (lower.contains('minum')) return Icons.local_drink;
@@ -1080,8 +1120,7 @@ class _TransactionInputPageState extends State<TransactionInputPage> {
   @override
   Widget build(BuildContext context) {
     final user = FirebaseAuth.instance.currentUser;
-    final String formattedDate =
-        DateFormat('EEEE, dd MMMM yyyy', 'id').format(_selectedDate);
+    final String formattedDate = DateFormat('EEEE, dd MMMM yyyy', 'id').format(_selectedDate);
 
     return Scaffold(
       appBar: AppBar(
@@ -1089,59 +1128,53 @@ class _TransactionInputPageState extends State<TransactionInputPage> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
-              _currentIndex == 0 ? 'Catat Pengeluaran' : 'Riwayat Pengeluaran',
-              style: const TextStyle(
-                  fontWeight: FontWeight.bold,
-                  color: Colors.white,
-                  fontSize: 18),
+              _currentIndex == 0 ? 'DOMPETKU' : 'RIWAYAT BELANJA',
+              style: const TextStyle(fontWeight: FontWeight.w900, color: Colors.white, fontSize: 18, letterSpacing: 0.8),
             ),
             if (user != null)
               Text(
                 user.displayName ?? user.email ?? '',
                 style: TextStyle(
-                  color: Colors.white.withValues(alpha: 0.85),
-                  fontSize: 12,
+                  color: Colors.white.withAlpha(210),
+                  fontSize: 11,
+                  fontWeight: FontWeight.bold,
                 ),
               ),
           ],
         ),
         backgroundColor: const Color(0xFF6C63FF),
         elevation: 0,
+        shape: const Border(
+          bottom: BorderSide(color: Color(0xFF1D1D1D), width: 3.5),
+        ),
         actions: [
           if (_currentIndex == 0) ...[
-            // Tombol Kelola Kategori
             IconButton(
               icon: const Icon(Icons.category_outlined, color: Colors.white),
               tooltip: 'Kelola Kategori',
               onPressed: () {
                 Navigator.push(
                   context,
-                  MaterialPageRoute(
-                      builder: (_) => const CategoryManagementPage()),
+                  MaterialPageRoute(builder: (_) => const CategoryManagementPage()),
                 );
               },
             ),
-            // Tombol Scan Struk
             IconButton(
-              icon: const Icon(Icons.receipt_long, color: Colors.white),
+              icon: const Icon(Icons.auto_awesome, color: Colors.white),
               tooltip: 'Scan Struk OCR',
               onPressed: () {
                 Navigator.push(
                   context,
-                  MaterialPageRoute(
-                      builder: (_) => const CameraScanPage()),
+                  MaterialPageRoute(builder: (_) => const CameraScanPage()),
                 );
               },
             ),
           ],
-          // Tombol Ekspor Excel
           IconButton(
-            icon: const Icon(Icons.file_download, color: Colors.white),
-            tooltip: 'Ekspor ke Excel',
-            onPressed:
-                _expenseController.isLoading ? null : _showExportDialog,
+            icon: const Icon(Icons.download, color: Colors.white),
+            tooltip: 'Ekspor Excel',
+            onPressed: _expenseController.isLoading ? null : _showExportDialog,
           ),
-          // Tombol Logout
           IconButton(
             icon: const Icon(Icons.logout, color: Colors.white),
             tooltip: 'Logout',
@@ -1149,58 +1182,62 @@ class _TransactionInputPageState extends State<TransactionInputPage> {
           ),
         ],
       ),
-      bottomNavigationBar: BottomNavigationBar(
-        currentIndex: _currentIndex,
-        selectedItemColor: const Color(0xFF6C63FF),
-        unselectedItemColor: Colors.grey.shade500,
-        onTap: (index) {
-          setState(() {
-            _currentIndex = index;
-          });
-        },
-        items: const [
-          BottomNavigationBarItem(
-            icon: Icon(Icons.edit_document),
-            label: 'Catat',
+      bottomNavigationBar: Container(
+        decoration: const BoxDecoration(
+          border: Border(
+            top: BorderSide(color: Color(0xFF1D1D1D), width: 3.5),
           ),
-          BottomNavigationBarItem(
-            icon: Icon(Icons.history),
-            label: 'Riwayat',
-          ),
-        ],
+        ),
+        child: BottomNavigationBar(
+          currentIndex: _currentIndex,
+          selectedItemColor: const Color(0xFF6C63FF),
+          unselectedItemColor: const Color(0xFF7D8C9C),
+          selectedLabelStyle: const TextStyle(fontWeight: FontWeight.w900, fontSize: 12),
+          unselectedLabelStyle: const TextStyle(fontWeight: FontWeight.bold, fontSize: 11),
+          backgroundColor: Colors.white,
+          elevation: 0,
+          onTap: (index) {
+            setState(() {
+              _currentIndex = index;
+            });
+          },
+          items: const [
+            BottomNavigationBarItem(
+              icon: Icon(Icons.edit_document),
+              label: 'Catat',
+            ),
+            BottomNavigationBarItem(
+              icon: Icon(Icons.history),
+              label: 'Riwayat',
+            ),
+          ],
+        ),
       ),
-      // SafeArea membalut body Scaffold agar bebas clashing dengan tombol navigasi HP
       body: SafeArea(
         top: false,
         bottom: true,
         child: Stack(
           children: [
-            // Pilihan view tab aktif
-            _currentIndex == 0
-                ? _buildInputView(formattedDate)
-                : _buildHistoryView(),
-
-            // Loading overlay
+            _currentIndex == 0 ? _buildInputView(formattedDate) : _buildHistoryView(),
             if (_expenseController.isLoading)
               Container(
-                color: Colors.black.withValues(alpha: 0.4),
-                child: const Center(
-                  child: Card(
-                    child: Padding(
-                      padding: EdgeInsets.symmetric(
-                          horizontal: 28.0, vertical: 20.0),
-                      child: Column(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          CircularProgressIndicator(
-                            valueColor: AlwaysStoppedAnimation<Color>(
-                                Color(0xFF6C63FF)),
-                          ),
-                          SizedBox(height: 16),
-                          Text('Sedang memproses...',
-                              style: TextStyle(fontWeight: FontWeight.w600)),
-                        ],
-                      ),
+                color: Colors.black.withAlpha(100),
+                child: Center(
+                  child: NeoCard(
+                    color: Colors.white,
+                    padding: const EdgeInsets.symmetric(horizontal: 28.0, vertical: 20.0),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        const CircularProgressIndicator(
+                          valueColor: AlwaysStoppedAnimation<Color>(Color(0xFF6C63FF)),
+                        ),
+                        const SizedBox(height: 16),
+                        const Text(
+                          'Mengekspor data...',
+                          style: TextStyle(fontWeight: FontWeight.w900, color: Color(0xFF1D1D1D)),
+                        ),
+                      ],
                     ),
                   ),
                 ),

@@ -3,6 +3,8 @@ import 'package:flutter/material.dart';
 import 'package:google_generative_ai/google_generative_ai.dart';
 import 'package:image_picker/image_picker.dart';
 import '../../data/models/expense_model.dart';
+import '../widgets/neo_button.dart';
+import '../widgets/neo_card.dart';
 import 'review_page.dart';
 
 // Mengambil API Key secara aman dari environment compile-time (--dart-define)
@@ -150,21 +152,33 @@ Jika tidak ada item yang bisa diidentifikasi, kembalikan: []
     showDialog(
       context: context,
       builder: (context) => AlertDialog(
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+        backgroundColor: const Color(0xFFF9F7F1),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(12),
+          side: const BorderSide(color: Color(0xFF1D1D1D), width: 3),
+        ),
         title: const Row(
           children: [
-            Icon(Icons.warning_amber_rounded, color: Colors.orange, size: 26),
+            Icon(Icons.warning_amber_rounded, color: Color(0xFFFF5A5A), size: 26),
             SizedBox(width: 8),
-            Expanded(child: Text('Gagal Membaca Struk')),
+            Expanded(
+              child: Text(
+                'GAGAL MEMBACA',
+                style: TextStyle(fontWeight: FontWeight.w900, fontSize: 16, color: Color(0xFF1D1D1D)),
+              ),
+            ),
           ],
         ),
-        content: Text(message),
+        content: Text(
+          message,
+          style: const TextStyle(fontWeight: FontWeight.bold, color: Color(0xFF1D1D1D)),
+        ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context),
             child: const Text(
-              'Coba Lagi',
-              style: TextStyle(color: Color(0xFF6C63FF)),
+              'COBA LAGI',
+              style: TextStyle(color: Color(0xFF1D1D1D), fontWeight: FontWeight.bold),
             ),
           ),
         ],
@@ -175,194 +189,179 @@ Jika tidak ada item yang bisa diidentifikasi, kembalikan: []
   @override
   Widget build(BuildContext context) {
     return Scaffold(
+      backgroundColor: const Color(0xFFF9F7F1),
       appBar: AppBar(
-        title: const Text(
-          'Scan Struk Belanja',
-          style: TextStyle(fontWeight: FontWeight.bold, color: Colors.white),
+        title: Text(
+          'SCAN STRUK BELANJA',
+          style: TextStyle(fontWeight: FontWeight.w900, color: Colors.white, fontSize: 18, letterSpacing: 0.8),
         ),
         backgroundColor: const Color(0xFF6C63FF),
         elevation: 0,
+        shape: const Border(
+          bottom: BorderSide(color: Color(0xFF1D1D1D), width: 3.5),
+        ),
         iconTheme: const IconThemeData(color: Colors.white),
       ),
-      body: Container(
-        decoration: const BoxDecoration(
-          gradient: LinearGradient(
-            colors: [Color(0xFF6C63FF), Color(0xFF8F8CF2)],
-            begin: Alignment.topCenter,
-            end: Alignment.bottomCenter,
-          ),
-        ),
-        child: Center(
-          child: _isProcessing
-              ? Card(
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(20),
-                  ),
-                  margin: const EdgeInsets.symmetric(horizontal: 40),
-                  child: Padding(
-                    padding: const EdgeInsets.all(36.0),
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        const CircularProgressIndicator(
-                          valueColor: AlwaysStoppedAnimation<Color>(
-                            Color(0xFF6C63FF),
-                          ),
-                        ),
-                        const SizedBox(height: 24),
-                        const Text(
-                          'AI Sedang Membaca Struk',
-                          style: TextStyle(
-                            fontSize: 18,
-                            fontWeight: FontWeight.bold,
-                            color: Color(0xFF2C3A59),
-                          ),
-                        ),
-                        const SizedBox(height: 8),
-                        Text(
-                          _statusMessage,
-                          textAlign: TextAlign.center,
-                          style: const TextStyle(
-                            color: Colors.grey,
-                            fontSize: 13,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                )
-              : SingleChildScrollView(
-                  padding: const EdgeInsets.all(24.0),
+      body: Center(
+        child: _isProcessing
+            ? Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 32),
+                child: NeoCard(
+                  color: Colors.white,
+                  padding: const EdgeInsets.all(36.0),
                   child: Column(
-                    mainAxisAlignment: MainAxisAlignment.center,
+                    mainAxisSize: MainAxisSize.min,
                     children: [
-                      // Ilustrasi
-                      Container(
-                        width: 140,
-                        height: 140,
-                        decoration: BoxDecoration(
-                          color: Colors.white.withValues(alpha: 0.15),
-                          shape: BoxShape.circle,
-                        ),
-                        child: const Icon(
-                          Icons.document_scanner,
-                          size: 72,
-                          color: Colors.white,
+                      const CircularProgressIndicator(
+                        valueColor: AlwaysStoppedAnimation<Color>(
+                          Color(0xFF6C63FF),
                         ),
                       ),
                       const SizedBox(height: 28),
-
-                      // Badge AI
-                      Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 14,
-                          vertical: 6,
-                        ),
-                        decoration: BoxDecoration(
-                          color: Colors.white.withValues(alpha: 0.2),
-                          borderRadius: BorderRadius.circular(20),
-                          border: Border.all(
-                            color: Colors.white.withValues(alpha: 0.4),
-                          ),
-                        ),
-                        child: const Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Icon(
-                              Icons.auto_awesome,
-                              color: Colors.white,
-                              size: 16,
-                            ),
-                            SizedBox(width: 6),
-                            Text(
-                              'Powered by Gemini AI',
-                              style: TextStyle(
-                                color: Colors.white,
-                                fontSize: 13,
-                                fontWeight: FontWeight.w600,
-                              ),
-                            ),
-                          ],
+                      Text(
+                        'MEMPROSES STRUK',
+                        style: TextStyle(
+                          fontSize: 18,
+                          fontWeight: FontWeight.w900,
+                          color: const Color(0xFF1D1D1D),
+                          letterSpacing: 0.5,
                         ),
                       ),
-                      const SizedBox(height: 20),
-
-                      const Text(
-                        'Pindai Struk Belanja',
-                        style: TextStyle(
-                          fontSize: 26,
+                      const SizedBox(height: 8),
+                      Text(
+                        _statusMessage,
+                        textAlign: TextAlign.center,
+                        style: const TextStyle(
+                          color: Color(0xFF7D8C9C),
+                          fontSize: 13,
                           fontWeight: FontWeight.bold,
-                          color: Colors.white,
-                        ),
-                        textAlign: TextAlign.center,
-                      ),
-                      const SizedBox(height: 12),
-                      const Text(
-                        'AI kami akan mendeteksi nama barang dan harga secara akurat — bahkan untuk nama barang multi-baris.',
-                        style: TextStyle(
-                          fontSize: 14,
-                          color: Color(0xEEFFFFFF),
-                        ),
-                        textAlign: TextAlign.center,
-                      ),
-                      const SizedBox(height: 48),
-
-                      // Tombol Kamera
-                      SizedBox(
-                        width: double.infinity,
-                        height: 56,
-                        child: ElevatedButton.icon(
-                          style: ElevatedButton.styleFrom(
-                            backgroundColor: Colors.white,
-                            foregroundColor: const Color(0xFF6C63FF),
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(16),
-                            ),
-                            elevation: 4,
-                          ),
-                          icon: const Icon(Icons.photo_camera, size: 24),
-                          label: const Text(
-                            'AMBIL FOTO DENGAN KAMERA',
-                            style: TextStyle(
-                              fontSize: 15,
-                              fontWeight: FontWeight.bold,
-                            ),
-                          ),
-                          onPressed: () => _processImage(ImageSource.camera),
-                        ),
-                      ),
-                      const SizedBox(height: 14),
-
-                      // Tombol Galeri
-                      SizedBox(
-                        width: double.infinity,
-                        height: 56,
-                        child: OutlinedButton.icon(
-                          style: OutlinedButton.styleFrom(
-                            foregroundColor: Colors.white,
-                            side: const BorderSide(
-                              color: Colors.white,
-                              width: 2,
-                            ),
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(16),
-                            ),
-                          ),
-                          icon: const Icon(Icons.photo_library, size: 24),
-                          label: const Text(
-                            'PILIH DARI GALERI FOTO',
-                            style: TextStyle(
-                              fontSize: 15,
-                              fontWeight: FontWeight.bold,
-                            ),
-                          ),
-                          onPressed: () => _processImage(ImageSource.gallery),
                         ),
                       ),
                     ],
                   ),
                 ),
-        ),
+              )
+            : SingleChildScrollView(
+                padding: const EdgeInsets.all(24.0),
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    // Ilustrasi Neo-Brutalist Box
+                    NeoCard(
+                      color: const Color(0xFFFFDE43), // Mustard
+                      padding: const EdgeInsets.all(28),
+                      rotation: -0.03,
+                      child: const Icon(
+                        Icons.document_scanner_outlined,
+                        size: 72,
+                        color: Color(0xFF1D1D1D),
+                      ),
+                    ),
+                    const SizedBox(height: 36),
+
+                    // Badge AI
+                    Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
+                      decoration: BoxDecoration(
+                        color: Colors.white,
+                        borderRadius: BorderRadius.circular(20),
+                        border: Border.all(color: const Color(0xFF1D1D1D), width: 2),
+                        boxShadow: const [
+                          BoxShadow(color: Color(0xFF1D1D1D), offset: Offset(2, 2)),
+                        ],
+                      ),
+                      child: const Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Icon(
+                            Icons.auto_awesome,
+                            color: Color(0xFF6C63FF),
+                            size: 16,
+                          ),
+                          SizedBox(width: 6),
+                          Text(
+                            'Powered by Gemini AI',
+                            style: TextStyle(
+                              color: Color(0xFF1D1D1D),
+                              fontSize: 12,
+                              fontWeight: FontWeight.w900,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(height: 24),
+
+                    Text(
+                      'PINDAI STRUK BELANJA',
+                      style: TextStyle(
+                        fontSize: 22,
+                        fontWeight: FontWeight.w900,
+                        color: const Color(0xFF1D1D1D),
+                        letterSpacing: 0.5,
+                      ),
+                      textAlign: TextAlign.center,
+                    ),
+                    const SizedBox(height: 12),
+                    const Text(
+                      'Cukup ambil foto struk belanja Anda. AI kami akan mendeteksi nama barang, jumlah, dan harga secara otomatis.',
+                      style: TextStyle(
+                        fontSize: 13,
+                        fontWeight: FontWeight.bold,
+                        color: Color(0xFF7D8C9C),
+                        height: 1.4,
+                      ),
+                      textAlign: TextAlign.center,
+                    ),
+                    const SizedBox(height: 48),
+
+                    // Tombol Kamera
+                    NeoButton(
+                      color: const Color(0xFFFFDE43), // Mustard Yellow
+                      onPressed: () => _processImage(ImageSource.camera),
+                      child: Row(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          const Icon(Icons.photo_camera, color: Color(0xFF1D1D1D), size: 22),
+                          const SizedBox(width: 8),
+                          Text(
+                            'AMBIL FOTO KAMERA',
+                            style: TextStyle(
+                              fontSize: 14,
+                              fontWeight: FontWeight.w900,
+                              color: const Color(0xFF1D1D1D),
+                              letterSpacing: 0.5,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(height: 16),
+
+                    // Tombol Galeri
+                    NeoButton(
+                      color: Colors.white,
+                      onPressed: () => _processImage(ImageSource.gallery),
+                      child: Row(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          const Icon(Icons.photo_library, color: Color(0xFF1D1D1D), size: 22),
+                          const SizedBox(width: 8),
+                          Text(
+                            'PILIH DARI GALERI',
+                            style: TextStyle(
+                              fontSize: 14,
+                              fontWeight: FontWeight.w900,
+                              color: const Color(0xFF1D1D1D),
+                              letterSpacing: 0.5,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+              ),
       ),
     );
   }
