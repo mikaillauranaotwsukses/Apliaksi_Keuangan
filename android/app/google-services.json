@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "893706637703",
+    "project_id": "catatan-keuangan-app-5c6e1",
+    "storage_bucket": "catatan-keuangan-app-5c6e1.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:893706637703:android:375fb9de77957b07634322",
+        "android_client_info": {
+          "package_name": "com.example.catatan_keuangan_app"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyBqg5gkB5OLYu4EfUxtUVjgnd0eGKfBl6Y"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
