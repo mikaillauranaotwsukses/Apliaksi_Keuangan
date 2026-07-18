@@ -132,6 +132,36 @@ class ExpenseController extends ChangeNotifier {
     }
   }
 
+  // Ekspor pengeluaran untuk kategori tertentu ke Excel lalu share
+  Future<bool> exportExpensesByCategory(String categoryName) async {
+    if (_uid == null) {
+      _setError('Anda belum login.');
+      return false;
+    }
+    _setLoading(true);
+    _setError(null);
+    try {
+      final allExpenses = await _firestoreService.getAllExpenses(_uid!);
+      final filteredExpenses = allExpenses
+          .where((e) => e.category.toLowerCase().trim() == categoryName.toLowerCase().trim())
+          .toList();
+
+      if (filteredExpenses.isEmpty) {
+        _setError('Tidak ada data pengeluaran untuk kategori "$categoryName".');
+        _setLoading(false);
+        return false;
+      }
+
+      await ExcelExporter.exportByCategoryAndShare(filteredExpenses, categoryName);
+      _setLoading(false);
+      return true;
+    } catch (e) {
+      _setError(e.toString());
+      _setLoading(false);
+      return false;
+    }
+  }
+
   // Menambah kategori baru
   Future<bool> addCategory(String name, String iconKey) async {
     if (_uid == null) return false;

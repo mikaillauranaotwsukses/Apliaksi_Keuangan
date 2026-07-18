@@ -7,8 +7,10 @@ import 'package:web/web.dart' as web;
 Future<void> saveAndShare({
   required List<int> bytes,
   required String fileName,
-  required DateTime date,
-  required DateFormat dateFormatter,
+  String? shareText,
+  String? shareSubject,
+  DateTime? date,
+  DateFormat? dateFormatter,
 }) async {
   // Konversi List<int> ke Uint8List lalu ke JSArray
   final uint8list = Uint8List.fromList(bytes);

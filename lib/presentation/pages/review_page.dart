@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../../core/utils/currency_formatter.dart';
+import '../../data/models/category_model.dart';
 import '../../data/models/expense_model.dart';
 import '../controllers/expense_controller.dart';
 import '../widgets/neo_button.dart';
@@ -23,27 +24,58 @@ class _ReviewPageState extends State<ReviewPage> {
   late List<TextEditingController> _qtyControllers;
   late List<TextEditingController> _priceControllers;
 
-  final List<String> _categories = [
-    'Makanan',
-    'Transportasi',
-    'Belanja',
-    'Hiburan',
-    'Tagihan',
-    'Kesehatan',
-    'Lain-lain',
-  ];
+  List<CategoryModel> _userCategories = [];
 
   @override
   void initState() {
     super.initState();
     _items = List.from(widget.initialItems);
-    
+
     // Inisialisasi controller untuk setiap form item
-    _nameControllers = _items.map((item) => TextEditingController(text: item.itemName)).toList();
-    _qtyControllers = _items.map((item) => TextEditingController(text: item.quantity.toString())).toList();
-    _priceControllers = _items.map((item) => TextEditingController(text: CurrencyUtils.formatRibuan(item.price))).toList();
-    
+    _nameControllers = _items
+        .map((item) => TextEditingController(text: item.itemName))
+        .toList();
+    _qtyControllers = _items
+        .map((item) => TextEditingController(text: item.quantity.toString()))
+        .toList();
+    _priceControllers = _items
+        .map(
+          (item) => TextEditingController(
+            text: CurrencyUtils.formatRibuan(item.price),
+          ),
+        )
+        .toList();
+
     _expenseController.addListener(_onControllerStateChange);
+
+    // Dengarkan perubahan kategori secara realtime dari Firestore
+    _expenseController.categoriesStream.listen((categories) {
+      if (mounted) {
+        setState(() {
+          _userCategories = categories;
+          // Pastikan kategori item dicocokkan dengan kategori milik user agar tidak crash
+          if (categories.isNotEmpty) {
+            for (int i = 0; i < _items.length; i++) {
+              final matchedCategoryIndex = categories.indexWhere(
+                (c) =>
+                    c.name.toLowerCase().trim() ==
+                    _items[i].category.toLowerCase().trim(),
+              );
+
+              if (matchedCategoryIndex != -1) {
+                // Gunakan nama kategori asli dari Firestore agar case-sensitive cocok 100%
+                _items[i] = _items[i].copyWith(
+                  category: categories[matchedCategoryIndex].name,
+                );
+              } else {
+                // Jika tidak ketemu sama sekali, ubah ke kategori pertama
+                _items[i] = _items[i].copyWith(category: categories.first.name);
+              }
+            }
+          }
+        });
+      }
+    });
   }
 
   void _onControllerStateChange() {
@@ -80,28 +112,32 @@ class _ReviewPageState extends State<ReviewPage> {
 
   void _saveAll() async {
     final List<ExpenseModel> finalExpenses = [];
-    
+
     for (int i = 0; i < _items.length; i++) {
       final name = _nameControllers[i].text.trim();
       final qty = int.tryParse(_qtyControllers[i].text) ?? 1;
       final price = CurrencyUtils.parseRibuan(_priceControllers[i].text);
-      
+
       if (name.isEmpty || price <= 0) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text('Item ke-${i + 1} (${_items[i].itemName.isEmpty ? "Tanpa nama" : _items[i].itemName}) nama/harga tidak valid.'),
+            content: Text(
+              'Item ke-${i + 1} (${_items[i].itemName.isEmpty ? "Tanpa nama" : _items[i].itemName}) nama/harga tidak valid.',
+            ),
             backgroundColor: const Color(0xFFFF5A5A),
           ),
         );
         return;
       }
-      
-      finalExpenses.add(_items[i].copyWith(
-        itemName: name,
-        quantity: qty,
-        price: price,
-        total: qty * price,
-      ));
+
+      finalExpenses.add(
+        _items[i].copyWith(
+          itemName: name,
+          quantity: qty,
+          price: price,
+          total: qty * price,
+        ),
+      );
     }
 
     if (finalExpenses.isEmpty) {
@@ -134,7 +170,9 @@ class _ReviewPageState extends State<ReviewPage> {
       } else {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text('Gagal menyimpan ke Firestore: ${_expenseController.errorMessage}'),
+            content: Text(
+              'Gagal menyimpan ke Firestore: ${_expenseController.errorMessage}',
+            ),
             backgroundColor: const Color(0xFFFF5A5A),
           ),
         );
@@ -149,7 +187,12 @@ class _ReviewPageState extends State<ReviewPage> {
       appBar: AppBar(
         title: const Text(
           'REVIEW STRUK AI',
-          style: TextStyle(fontWeight: FontWeight.w900, color: Colors.white, fontSize: 18, letterSpacing: 0.8),
+          style: TextStyle(
+            fontWeight: FontWeight.w900,
+            color: Colors.white,
+            fontSize: 18,
+            letterSpacing: 0.8,
+          ),
         ),
         backgroundColor: const Color(0xFF6C63FF),
         elevation: 0,
@@ -170,7 +213,7 @@ class _ReviewPageState extends State<ReviewPage> {
               ),
             ),
           ),
-          
+
           _items.isEmpty
               ? Center(
                   child: Padding(
@@ -181,17 +224,28 @@ class _ReviewPageState extends State<ReviewPage> {
                       child: Column(
                         mainAxisSize: MainAxisSize.min,
                         children: [
-                          const Icon(Icons.inbox_outlined, size: 64, color: Color(0xFF7D8C9C)),
+                          const Icon(
+                            Icons.inbox_outlined,
+                            size: 64,
+                            color: Color(0xFF7D8C9C),
+                          ),
                           const SizedBox(height: 16),
                           const Text(
                             'SEMUA ITEM DIHAPUS',
-                            style: TextStyle(fontSize: 18, fontWeight: FontWeight.w900, color: Color(0xFF1D1D1D)),
+                            style: TextStyle(
+                              fontSize: 18,
+                              fontWeight: FontWeight.w900,
+                              color: Color(0xFF1D1D1D),
+                            ),
                           ),
                           const SizedBox(height: 8),
                           const Text(
                             'Silakan kembali dan lakukan scanning ulang struk belanja Anda.',
                             textAlign: TextAlign.center,
-                            style: TextStyle(color: Color(0xFF7D8C9C), fontWeight: FontWeight.bold),
+                            style: TextStyle(
+                              color: Color(0xFF7D8C9C),
+                              fontWeight: FontWeight.bold,
+                            ),
                           ),
                           const SizedBox(height: 24),
                           NeoButton(
@@ -199,9 +253,12 @@ class _ReviewPageState extends State<ReviewPage> {
                             onPressed: () => Navigator.pop(context),
                             child: const Text(
                               'KEMBALI',
-                              style: TextStyle(fontWeight: FontWeight.w900, color: Color(0xFF1D1D1D)),
+                              style: TextStyle(
+                                fontWeight: FontWeight.w900,
+                                color: Color(0xFF1D1D1D),
+                              ),
                             ),
-                          )
+                          ),
                         ],
                       ),
                     ),
@@ -211,7 +268,12 @@ class _ReviewPageState extends State<ReviewPage> {
                   children: [
                     Expanded(
                       child: ListView.builder(
-                        padding: const EdgeInsets.only(left: 16.0, right: 16.0, top: 16.0, bottom: 90.0),
+                        padding: const EdgeInsets.only(
+                          left: 16.0,
+                          right: 16.0,
+                          top: 16.0,
+                          bottom: 90.0,
+                        ),
                         itemCount: _items.length,
                         itemBuilder: (context, index) {
                           return NeoCard(
@@ -222,7 +284,8 @@ class _ReviewPageState extends State<ReviewPage> {
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
                                 Row(
-                                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                                  mainAxisAlignment:
+                                      MainAxisAlignment.spaceBetween,
                                   children: [
                                     // Nomor Urut (Neo Style)
                                     Container(
@@ -232,7 +295,10 @@ class _ReviewPageState extends State<ReviewPage> {
                                       decoration: BoxDecoration(
                                         color: const Color(0xFFFFDE43),
                                         borderRadius: BorderRadius.circular(8),
-                                        border: Border.all(color: const Color(0xFF1D1D1D), width: 2.5),
+                                        border: Border.all(
+                                          color: const Color(0xFF1D1D1D),
+                                          width: 2.5,
+                                        ),
                                       ),
                                       child: Text(
                                         '${index + 1}',
@@ -250,16 +316,25 @@ class _ReviewPageState extends State<ReviewPage> {
                                         padding: const EdgeInsets.all(6),
                                         decoration: BoxDecoration(
                                           color: const Color(0xFFFF5A5A),
-                                          borderRadius: BorderRadius.circular(8),
-                                          border: Border.all(color: const Color(0xFF1D1D1D), width: 2),
+                                          borderRadius: BorderRadius.circular(
+                                            8,
+                                          ),
+                                          border: Border.all(
+                                            color: const Color(0xFF1D1D1D),
+                                            width: 2,
+                                          ),
                                         ),
-                                        child: const Icon(Icons.delete_outline, color: Colors.white, size: 20),
+                                        child: const Icon(
+                                          Icons.delete_outline,
+                                          color: Colors.white,
+                                          size: 20,
+                                        ),
                                       ),
                                     ),
                                   ],
                                 ),
                                 const SizedBox(height: 16),
-                                
+
                                 // Form Field Nama Barang
                                 const Text(
                                   'NAMA BARANG',
@@ -275,11 +350,14 @@ class _ReviewPageState extends State<ReviewPage> {
                                   textCapitalization: TextCapitalization.words,
                                   decoration: const InputDecoration(
                                     hintText: 'Nama barang',
-                                    prefixIcon: Icon(Icons.shopping_bag_outlined, color: Color(0xFF1D1D1D)),
+                                    prefixIcon: Icon(
+                                      Icons.shopping_bag_outlined,
+                                      color: Color(0xFF1D1D1D),
+                                    ),
                                   ),
                                 ),
                                 const SizedBox(height: 12),
-                                
+
                                 // Dropdown Kategori
                                 const Text(
                                   'KATEGORI',
@@ -290,33 +368,77 @@ class _ReviewPageState extends State<ReviewPage> {
                                   ),
                                 ),
                                 const SizedBox(height: 6),
-                                DropdownButtonFormField<String>(
-                                  key: ValueKey(_items[index].category),
-                                  initialValue: _items[index].category,
-                                  decoration: const InputDecoration(
-                                    prefixIcon: Icon(Icons.category_outlined, color: Color(0xFF1D1D1D)),
+                                if (_userCategories.isEmpty)
+                                  Container(
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 16,
+                                      vertical: 14,
+                                    ),
+                                    decoration: BoxDecoration(
+                                      color: Colors.white,
+                                      border: Border.all(
+                                        color: const Color(0xFF1D1D1D),
+                                        width: 3,
+                                      ),
+                                      borderRadius: BorderRadius.circular(12),
+                                    ),
+                                    child: const Row(
+                                      children: [
+                                        Icon(
+                                          Icons.category_outlined,
+                                          color: Color(0xFF1D1D1D),
+                                        ),
+                                        SizedBox(width: 12),
+                                        Text(
+                                          'Memuat kategori...',
+                                          style: TextStyle(
+                                            fontWeight: FontWeight.bold,
+                                            color: Color(0xFF1D1D1D),
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  )
+                                else
+                                  DropdownButtonFormField<String>(
+                                    key: ValueKey(_items[index].category),
+                                    initialValue: _items[index].category,
+                                    decoration: const InputDecoration(
+                                      prefixIcon: Icon(
+                                        Icons.category_outlined,
+                                        color: Color(0xFF1D1D1D),
+                                      ),
+                                    ),
+                                    items: _userCategories.map((category) {
+                                      return DropdownMenuItem<String>(
+                                        value: category.name,
+                                        child: Text(
+                                          category.name,
+                                          style: const TextStyle(
+                                            fontWeight: FontWeight.bold,
+                                            color: Color(0xFF1D1D1D),
+                                          ),
+                                        ),
+                                      );
+                                    }).toList(),
+                                    onChanged: (value) {
+                                      if (value != null) {
+                                        _items[index] = _items[index].copyWith(
+                                          category: value,
+                                        );
+                                      }
+                                    },
                                   ),
-                                  items: _categories.map((category) {
-                                    return DropdownMenuItem<String>(
-                                      value: category,
-                                      child: Text(category, style: const TextStyle(fontWeight: FontWeight.bold, color: Color(0xFF1D1D1D))),
-                                    );
-                                  }).toList(),
-                                  onChanged: (value) {
-                                    if (value != null) {
-                                      _items[index] = _items[index].copyWith(category: value);
-                                    }
-                                  },
-                                ),
                                 const SizedBox(height: 12),
-                                
+
                                 // Row untuk Qty dan Harga Satuan
                                 Row(
                                   children: [
                                     Expanded(
                                       flex: 2,
                                       child: Column(
-                                        crossAxisAlignment: CrossAxisAlignment.start,
+                                        crossAxisAlignment:
+                                            CrossAxisAlignment.start,
                                         children: [
                                           const Text(
                                             'QTY',
@@ -331,7 +453,11 @@ class _ReviewPageState extends State<ReviewPage> {
                                             controller: _qtyControllers[index],
                                             keyboardType: TextInputType.number,
                                             decoration: const InputDecoration(
-                                              prefixIcon: Icon(Icons.production_quantity_limits, color: Color(0xFF1D1D1D)),
+                                              prefixIcon: Icon(
+                                                Icons
+                                                    .production_quantity_limits,
+                                                color: Color(0xFF1D1D1D),
+                                              ),
                                             ),
                                           ),
                                         ],
@@ -341,7 +467,8 @@ class _ReviewPageState extends State<ReviewPage> {
                                     Expanded(
                                       flex: 3,
                                       child: Column(
-                                        crossAxisAlignment: CrossAxisAlignment.start,
+                                        crossAxisAlignment:
+                                            CrossAxisAlignment.start,
                                         children: [
                                           const Text(
                                             'HARGA SATUAN',
@@ -353,13 +480,22 @@ class _ReviewPageState extends State<ReviewPage> {
                                           ),
                                           const SizedBox(height: 6),
                                           TextFormField(
-                                            controller: _priceControllers[index],
+                                            controller:
+                                                _priceControllers[index],
                                             keyboardType: TextInputType.number,
-                                            inputFormatters: [CurrencyInputFormatter()],
+                                            inputFormatters: [
+                                              CurrencyInputFormatter(),
+                                            ],
                                             decoration: const InputDecoration(
                                               prefixText: 'Rp ',
-                                              prefixStyle: TextStyle(fontWeight: FontWeight.bold, color: Color(0xFF1D1D1D)),
-                                              prefixIcon: Icon(Icons.payments_outlined, color: Color(0xFF1D1D1D)),
+                                              prefixStyle: TextStyle(
+                                                fontWeight: FontWeight.bold,
+                                                color: Color(0xFF1D1D1D),
+                                              ),
+                                              prefixIcon: Icon(
+                                                Icons.payments_outlined,
+                                                color: Color(0xFF1D1D1D),
+                                              ),
                                             ),
                                           ),
                                         ],
@@ -375,7 +511,7 @@ class _ReviewPageState extends State<ReviewPage> {
                     ),
                   ],
                 ),
-          
+
           // Sticky Bottom Submit Button
           if (_items.isNotEmpty)
             Positioned(
@@ -388,7 +524,11 @@ class _ReviewPageState extends State<ReviewPage> {
                 child: Row(
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
-                    const Icon(Icons.save_outlined, color: Color(0xFF1D1D1D), size: 24),
+                    const Icon(
+                      Icons.save_outlined,
+                      color: Color(0xFF1D1D1D),
+                      size: 24,
+                    ),
                     const SizedBox(width: 8),
                     Text(
                       'SIMPAN SEMUA (${_items.length} BARANG)',
@@ -403,7 +543,7 @@ class _ReviewPageState extends State<ReviewPage> {
                 ),
               ),
             ),
-            
+
           // Loading Overlay
           if (_expenseController.isLoading)
             Container(
@@ -411,15 +551,25 @@ class _ReviewPageState extends State<ReviewPage> {
               child: Center(
                 child: NeoCard(
                   color: Colors.white,
-                  padding: const EdgeInsets.symmetric(horizontal: 28.0, vertical: 20.0),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 28.0,
+                    vertical: 20.0,
+                  ),
                   child: Column(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      const CircularProgressIndicator(valueColor: AlwaysStoppedAnimation<Color>(Color(0xFF6C63FF))),
+                      const CircularProgressIndicator(
+                        valueColor: AlwaysStoppedAnimation<Color>(
+                          Color(0xFF6C63FF),
+                        ),
+                      ),
                       const SizedBox(height: 16),
                       const Text(
                         'Menyimpan data...',
-                        style: TextStyle(fontWeight: FontWeight.w900, color: Color(0xFF1D1D1D)),
+                        style: TextStyle(
+                          fontWeight: FontWeight.w900,
+                          color: Color(0xFF1D1D1D),
+                        ),
                       ),
                     ],
                   ),

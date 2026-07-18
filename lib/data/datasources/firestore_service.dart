@@ -47,6 +47,17 @@ class FirestoreService {
     }).toList();
   }
 
+  // Mengambil semua pengeluaran dalam satu waktu (untuk ekspor data)
+  Future<List<ExpenseModel>> getAllExpenses(String uid) async {
+    final querySnapshot = await _expensesRef(uid)
+        .orderBy('date')
+        .get();
+
+    return querySnapshot.docs.map((doc) {
+      return ExpenseModel.fromMap(doc.data() as Map<String, dynamic>, doc.id);
+    }).toList();
+  }
+
   // Mengambil semua pengeluaran, di-listen secara realtime (urut dari terbaru)
   Stream<List<ExpenseModel>> expensesStream(String uid) {
     return _expensesRef(uid)

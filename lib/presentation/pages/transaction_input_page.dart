@@ -122,9 +122,12 @@ class _TransactionInputPageState extends State<TransactionInputPage> {
     }
   }
 
-  // Dialog untuk memilih tanggal ekspor
+  // Dialog untuk memilih tanggal/kategori ekspor
   Future<void> _showExportDialog() async {
     DateTime exportDate = DateTime.now();
+    String exportMode = 'day'; // 'day' atau 'category'
+    String? selectedCategoryName = _categories.isNotEmpty ? _categories.first.name : null;
+
     await showDialog(
       context: context,
       builder: (ctx) {
@@ -140,47 +143,183 @@ class _TransactionInputPageState extends State<TransactionInputPage> {
                 'EKSPOR EXCEL',
                 style: TextStyle(fontWeight: FontWeight.w900, fontSize: 18, color: Color(0xFF1D1D1D)),
               ),
-              content: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  const Text(
-                    'Pilih Tanggal Data Pengeluaran:',
-                    style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13, color: Color(0xFF7D8C9C)),
-                  ),
-                  const SizedBox(height: 10),
-                  InkWell(
-                    onTap: () async {
-                      final picked = await showDatePicker(
-                        context: ctx,
-                        initialDate: exportDate,
-                        firstDate: DateTime(2020),
-                        lastDate: DateTime.now(),
-                      );
-                      if (picked != null) {
-                        setDialogState(() => exportDate = picked);
-                      }
-                    },
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-                      decoration: BoxDecoration(
-                        color: Colors.white,
-                        border: Border.all(color: const Color(0xFF1D1D1D), width: 3),
-                        borderRadius: BorderRadius.circular(12),
-                      ),
-                      child: Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                        children: [
-                          Text(
-                            DateFormat('EEEE, dd MMMM yyyy', 'id').format(exportDate),
-                            style: const TextStyle(fontWeight: FontWeight.bold, color: Color(0xFF1D1D1D)),
-                          ),
-                          const Icon(Icons.calendar_today, color: Color(0xFF6C63FF), size: 18),
-                        ],
+              content: SingleChildScrollView(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Text(
+                      'PILIH METODE EKSPOR',
+                      style: TextStyle(
+                        fontWeight: FontWeight.w900,
+                        fontSize: 11,
+                        color: Color(0xFF7D8C9C),
+                        letterSpacing: 0.5,
                       ),
                     ),
-                  ),
-                ],
+                    const SizedBox(height: 10),
+                    // Row Selector Mode Ekspor (Neo-Brutalist Toggle)
+                    Row(
+                      children: [
+                        Expanded(
+                          child: GestureDetector(
+                            onTap: () {
+                              setDialogState(() => exportMode = 'day');
+                            },
+                            child: Container(
+                              padding: const EdgeInsets.symmetric(vertical: 12),
+                              decoration: BoxDecoration(
+                                color: exportMode == 'day' ? const Color(0xFFFFDE43) : Colors.white,
+                                borderRadius: BorderRadius.circular(10),
+                                border: Border.all(color: const Color(0xFF1D1D1D), width: 2.5),
+                                boxShadow: exportMode == 'day'
+                                    ? const [BoxShadow(color: Color(0xFF1D1D1D), offset: Offset(2, 2))]
+                                    : null,
+                              ),
+                              alignment: Alignment.center,
+                              child: const Text(
+                                'Per Hari',
+                                style: TextStyle(
+                                  fontWeight: FontWeight.w900,
+                                  fontSize: 13,
+                                  color: Color(0xFF1D1D1D),
+                                ),
+                              ),
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: GestureDetector(
+                            onTap: () {
+                              setDialogState(() => exportMode = 'category');
+                            },
+                            child: Container(
+                              padding: const EdgeInsets.symmetric(vertical: 12),
+                              decoration: BoxDecoration(
+                                color: exportMode == 'category' ? const Color(0xFFFFDE43) : Colors.white,
+                                borderRadius: BorderRadius.circular(10),
+                                border: Border.all(color: const Color(0xFF1D1D1D), width: 2.5),
+                                boxShadow: exportMode == 'category'
+                                    ? const [BoxShadow(color: Color(0xFF1D1D1D), offset: Offset(2, 2))]
+                                    : null,
+                              ),
+                              alignment: Alignment.center,
+                              child: const Text(
+                                'Per Kategori',
+                                style: TextStyle(
+                                  fontWeight: FontWeight.w900,
+                                  fontSize: 13,
+                                  color: Color(0xFF1D1D1D),
+                                ),
+                              ),
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 24),
+
+                    // Section Input Dinamis Berdasarkan Pilihan
+                    if (exportMode == 'day') ...[
+                      const Text(
+                        'PILIH TANGGAL DATA:',
+                        style: TextStyle(
+                          fontWeight: FontWeight.w900,
+                          fontSize: 11,
+                          color: Color(0xFF7D8C9C),
+                          letterSpacing: 0.5,
+                        ),
+                      ),
+                      const SizedBox(height: 8),
+                      InkWell(
+                        onTap: () async {
+                          final picked = await showDatePicker(
+                            context: ctx,
+                            initialDate: exportDate,
+                            firstDate: DateTime(2020),
+                            lastDate: DateTime.now(),
+                          );
+                          if (picked != null) {
+                            setDialogState(() => exportDate = picked);
+                          }
+                        },
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+                          decoration: BoxDecoration(
+                            color: Colors.white,
+                            border: Border.all(color: const Color(0xFF1D1D1D), width: 3),
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                          child: Row(
+                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                            children: [
+                              Text(
+                                DateFormat('EEEE, dd MMMM yyyy', 'id').format(exportDate),
+                                style: const TextStyle(fontWeight: FontWeight.bold, color: Color(0xFF1D1D1D)),
+                              ),
+                              const Icon(Icons.calendar_today, color: Color(0xFF6C63FF), size: 18),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ] else ...[
+                      const Text(
+                        'PILIH KATEGORI DATA:',
+                        style: TextStyle(
+                          fontWeight: FontWeight.w900,
+                          fontSize: 11,
+                          color: Color(0xFF7D8C9C),
+                          letterSpacing: 0.5,
+                        ),
+                      ),
+                      const SizedBox(height: 8),
+                      if (_categories.isEmpty)
+                        Container(
+                          padding: const EdgeInsets.all(14),
+                          decoration: BoxDecoration(
+                            color: Colors.white,
+                            border: Border.all(color: const Color(0xFF1D1D1D), width: 3),
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                          child: const Row(
+                            children: [
+                              Icon(Icons.warning_amber_rounded, color: Color(0xFFFF5A5A)),
+                              SizedBox(width: 8),
+                              Expanded(
+                                child: Text(
+                                  'Belum ada kategori. Silakan buat kategori terlebih dahulu.',
+                                  style: TextStyle(fontWeight: FontWeight.bold, color: Color(0xFF1D1D1D), fontSize: 12),
+                                ),
+                              ),
+                            ],
+                          ),
+                        )
+                      else
+                        DropdownButtonFormField<String>(
+                          key: ValueKey(selectedCategoryName),
+                          initialValue: selectedCategoryName,
+                          decoration: const InputDecoration(
+                            prefixIcon: Icon(Icons.category_outlined, color: Color(0xFF1D1D1D)),
+                          ),
+                          items: _categories.map((cat) {
+                            return DropdownMenuItem<String>(
+                              value: cat.name,
+                              child: Text(
+                                cat.name,
+                                style: const TextStyle(fontWeight: FontWeight.bold, color: Color(0xFF1D1D1D)),
+                              ),
+                            );
+                          }).toList(),
+                          onChanged: (val) {
+                            if (val != null) {
+                              setDialogState(() => selectedCategoryName = val);
+                            }
+                          },
+                        ),
+                    ],
+                  ],
+                ),
               ),
               actions: [
                 TextButton(
@@ -203,8 +342,24 @@ class _TransactionInputPageState extends State<TransactionInputPage> {
                   icon: const Icon(Icons.download, color: Color(0xFF1D1D1D), size: 18),
                   label: const Text('UNDUH EXCEL', style: TextStyle(fontWeight: FontWeight.w900)),
                   onPressed: () async {
+                    if (exportMode == 'category' && selectedCategoryName == null) {
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        const SnackBar(
+                          content: Text('Silakan pilih kategori terlebih dahulu.'),
+                          backgroundColor: Color(0xFFFF5A5A),
+                        ),
+                      );
+                      return;
+                    }
                     Navigator.pop(ctx);
-                    final success = await _expenseController.exportExpensesByDate(exportDate);
+                    
+                    bool success;
+                    if (exportMode == 'day') {
+                      success = await _expenseController.exportExpensesByDate(exportDate);
+                    } else {
+                      success = await _expenseController.exportExpensesByCategory(selectedCategoryName!);
+                    }
+
                     if (mounted && !success) {
                       ScaffoldMessenger.of(context).showSnackBar(
                         SnackBar(

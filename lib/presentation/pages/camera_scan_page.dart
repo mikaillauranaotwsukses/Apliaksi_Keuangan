@@ -2,7 +2,9 @@ import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:google_generative_ai/google_generative_ai.dart';
 import 'package:image_picker/image_picker.dart';
+import '../../data/models/category_model.dart';
 import '../../data/models/expense_model.dart';
+import '../controllers/expense_controller.dart';
 import '../widgets/neo_button.dart';
 import '../widgets/neo_card.dart';
 import 'review_page.dart';
@@ -19,8 +21,31 @@ class CameraScanPage extends StatefulWidget {
 
 class _CameraScanPageState extends State<CameraScanPage> {
   final ImagePicker _picker = ImagePicker();
+  final _expenseController = ExpenseController();
+
   bool _isProcessing = false;
   String _statusMessage = '';
+  List<CategoryModel> _userCategories = [];
+  String _selectedCategoryOption = 'ai_suggest'; // Default: AI Suggestion
+
+  @override
+  void initState() {
+    super.initState();
+    // Dengarkan perubahan kategori secara realtime dari Firestore
+    _expenseController.categoriesStream.listen((categories) {
+      if (mounted) {
+        setState(() {
+          _userCategories = categories;
+        });
+      }
+    });
+  }
+
+  @override
+  void dispose() {
+    _expenseController.dispose();
+    super.dispose();
+  }
 
   Future<void> _processImage(ImageSource source) async {
     try {
@@ -75,7 +100,8 @@ OUTPUT: Kembalikan HANYA JSON array berikut, tanpa teks lain sama sekali:
   {
     "itemName": "Nama lengkap barang",
     "quantity": 1,
-    "price": 65000
+    "price": 65000,
+    "category": "Kategori barang singkat (misal: Makanan, Transportasi, Belanja, Hiburan, Tagihan, Kesehatan, Pakaian, dll)"
   }
 ]
 
@@ -100,22 +126,56 @@ Jika tidak ada item yang bisa diidentifikasi, kembalikan: []
       }
 
       final List<dynamic> parsedList = jsonDecode(jsonStr);
-      final List<ExpenseModel> items = parsedList
-          .map((item) {
-            return ExpenseModel(
-              id: '',
-              date: DateTime.now(),
-              category: 'Makanan',
-              itemName: item['itemName']?.toString() ?? '',
-              quantity: (item['quantity'] as num?)?.toInt() ?? 1,
-              price: (item['price'] as num?)?.toInt() ?? 0,
-              total:
-                  ((item['quantity'] as num?)?.toInt() ?? 1) *
-                  ((item['price'] as num?)?.toInt() ?? 0),
-            );
-          })
-          .where((e) => e.itemName.isNotEmpty && e.price > 0)
-          .toList();
+      final List<String> categoriesToCreate = [];
+      final List<ExpenseModel> items = [];
+
+      for (var item in parsedList) {
+        final name = item['itemName']?.toString() ?? '';
+        final qty = (item['quantity'] as num?)?.toInt() ?? 1;
+        final price = (item['price'] as num?)?.toInt() ?? 0;
+        
+        String categoryName = 'Lain-lain';
+        
+        if (_selectedCategoryOption == 'ai_suggest') {
+          final suggestedCat = (item['category']?.toString() ?? 'Lain-lain').trim();
+          if (suggestedCat.isNotEmpty) {
+            // Ubah menjadi Title Case agar konsisten (misal: Makanan)
+            categoryName = suggestedCat[0].toUpperCase() + suggestedCat.substring(1);
+          }
+          
+          // Cek apakah kategori ini sudah ada di database user (case insensitive)
+          final exists = _userCategories.any(
+            (c) => c.name.toLowerCase().trim() == categoryName.toLowerCase().trim()
+          );
+          
+          if (!exists && !categoriesToCreate.contains(categoryName)) {
+            categoriesToCreate.add(categoryName);
+          }
+        } else {
+          // Gunakan kategori spesifik pilihan user
+          categoryName = _selectedCategoryOption;
+        }
+
+        if (name.isNotEmpty && price > 0) {
+          items.add(ExpenseModel(
+            id: '',
+            date: DateTime.now(),
+            category: categoryName,
+            itemName: name,
+            quantity: qty,
+            price: price,
+            total: qty * price,
+          ));
+        }
+      }
+
+      // Jika ada kategori baru dari AI yang belum terdaftar di Firestore, buat secara otomatis
+      if (_selectedCategoryOption == 'ai_suggest' && categoriesToCreate.isNotEmpty) {
+        setState(() => _statusMessage = 'Menambahkan kategori baru ke database...');
+        for (final newCat in categoriesToCreate) {
+          await _expenseController.addCategory(newCat, 'category');
+        }
+      }
 
       if (mounted) {
         setState(() => _isProcessing = false);
@@ -191,7 +251,7 @@ Jika tidak ada item yang bisa diidentifikasi, kembalikan: []
     return Scaffold(
       backgroundColor: const Color(0xFFF9F7F1),
       appBar: AppBar(
-        title: Text(
+        title: const Text(
           'SCAN STRUK BELANJA',
           style: TextStyle(fontWeight: FontWeight.w900, color: Colors.white, fontSize: 18, letterSpacing: 0.8),
         ),
@@ -245,66 +305,133 @@ Jika tidak ada item yang bisa diidentifikasi, kembalikan: []
                 padding: const EdgeInsets.all(24.0),
                 child: Column(
                   mainAxisAlignment: MainAxisAlignment.center,
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    // Ilustrasi Neo-Brutalist Box
-                    NeoCard(
-                      color: const Color(0xFFFFDE43), // Mustard
-                      padding: const EdgeInsets.all(28),
-                      rotation: -0.03,
-                      child: const Icon(
-                        Icons.document_scanner_outlined,
-                        size: 72,
-                        color: Color(0xFF1D1D1D),
+                    // Ilustrasi Neo-Brutalist Box (Centered)
+                    Center(
+                      child: NeoCard(
+                        color: const Color(0xFFFFDE43), // Mustard
+                        padding: const EdgeInsets.all(28),
+                        rotation: -0.03,
+                        child: const Icon(
+                          Icons.document_scanner_outlined,
+                          size: 72,
+                          color: Color(0xFF1D1D1D),
+                        ),
                       ),
                     ),
                     const SizedBox(height: 36),
 
-                    // Badge AI
-                    Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
-                      decoration: BoxDecoration(
-                        color: Colors.white,
-                        borderRadius: BorderRadius.circular(20),
-                        border: Border.all(color: const Color(0xFF1D1D1D), width: 2),
-                        boxShadow: const [
-                          BoxShadow(color: Color(0xFF1D1D1D), offset: Offset(2, 2)),
-                        ],
+                    // Kategori Dropdown Selector (Neo-Brutalist)
+                    const Text(
+                      'KATEGORI TUJUAN SCAN',
+                      style: TextStyle(
+                        fontWeight: FontWeight.w800,
+                        fontSize: 12,
+                        color: Color(0xFF1D1D1D),
                       ),
-                      child: const Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Icon(
-                            Icons.auto_awesome,
-                            color: Color(0xFF6C63FF),
-                            size: 16,
+                    ),
+                    const SizedBox(height: 8),
+                    DropdownButtonFormField<String>(
+                      key: ValueKey(_selectedCategoryOption),
+                      initialValue: _selectedCategoryOption,
+                      decoration: InputDecoration(
+                        contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+                        border: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(12),
+                          borderSide: const BorderSide(color: Color(0xFF1D1D1D), width: 3),
+                        ),
+                      ),
+                      items: [
+                        const DropdownMenuItem(
+                          value: 'ai_suggest',
+                          child: Row(
+                            children: [
+                              Icon(Icons.auto_awesome, color: Color(0xFF6C63FF), size: 20),
+                              SizedBox(width: 8),
+                              Text(
+                                'Saran/Preferensi AI',
+                                style: TextStyle(fontWeight: FontWeight.bold, color: Color(0xFF1D1D1D)),
+                              ),
+                            ],
                           ),
-                          SizedBox(width: 6),
-                          Text(
-                            'Powered by Gemini AI',
-                            style: TextStyle(
-                              color: Color(0xFF1D1D1D),
-                              fontSize: 12,
-                              fontWeight: FontWeight.w900,
+                        ),
+                        ..._userCategories.map((cat) {
+                          return DropdownMenuItem(
+                            value: cat.name,
+                            child: Row(
+                              children: [
+                                const Icon(Icons.folder_outlined, color: Color(0xFF7D8C9C), size: 20),
+                                const SizedBox(width: 8),
+                                Text(
+                                  cat.name,
+                                  style: const TextStyle(fontWeight: FontWeight.bold, color: Color(0xFF1D1D1D)),
+                                ),
+                              ],
                             ),
-                          ),
-                        ],
-                      ),
+                          );
+                        }),
+                      ],
+                      onChanged: (value) {
+                        if (value != null) {
+                          setState(() {
+                            _selectedCategoryOption = value;
+                          });
+                        }
+                      },
                     ),
                     const SizedBox(height: 24),
 
-                    Text(
-                      'PINDAI STRUK BELANJA',
-                      style: TextStyle(
-                        fontSize: 22,
-                        fontWeight: FontWeight.w900,
-                        color: const Color(0xFF1D1D1D),
-                        letterSpacing: 0.5,
+                    // Badge AI (Centered)
+                    Center(
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
+                        decoration: BoxDecoration(
+                          color: Colors.white,
+                          borderRadius: BorderRadius.circular(20),
+                          border: Border.all(color: const Color(0xFF1D1D1D), width: 2),
+                          boxShadow: const [
+                            BoxShadow(color: Color(0xFF1D1D1D), offset: Offset(2, 2)),
+                          ],
+                        ),
+                        child: const Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Icon(
+                              Icons.auto_awesome,
+                              color: Color(0xFF6C63FF),
+                              size: 16,
+                            ),
+                            SizedBox(width: 6),
+                            Text(
+                              'Powered by Gemini AI',
+                              style: TextStyle(
+                                color: Color(0xFF1D1D1D),
+                                fontSize: 12,
+                                fontWeight: FontWeight.w900,
+                              ),
+                            ),
+                          ],
+                        ),
                       ),
-                      textAlign: TextAlign.center,
+                    ),
+                    const SizedBox(height: 20),
+
+                    const Center(
+                      child: Text(
+                        'PINDAI STRUK BELANJA',
+                        style: TextStyle(
+                          fontSize: 20,
+                          fontWeight: FontWeight.w900,
+                          color: Color(0xFF1D1D1D),
+                          letterSpacing: 0.5,
+                        ),
+                        textAlign: TextAlign.center,
+                      ),
                     ),
                     const SizedBox(height: 12),
                     const Text(
-                      'Cukup ambil foto struk belanja Anda. AI kami akan mendeteksi nama barang, jumlah, dan harga secara otomatis.',
+                      'Pilih apakah Anda ingin memasukkan seluruh barang struk ke dalam satu kategori pilihan Anda, atau biarkan AI mendeteksi kategori yang cocok untuk setiap barang.',
                       style: TextStyle(
                         fontSize: 13,
                         fontWeight: FontWeight.bold,
@@ -313,7 +440,7 @@ Jika tidak ada item yang bisa diidentifikasi, kembalikan: []
                       ),
                       textAlign: TextAlign.center,
                     ),
-                    const SizedBox(height: 48),
+                    const SizedBox(height: 36),
 
                     // Tombol Kamera
                     NeoButton(
